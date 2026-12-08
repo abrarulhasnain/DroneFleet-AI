@@ -1,0 +1,55 @@
+{
+  "note": "SIMULATED fleet data for DroneFleet AI. All values are synthetic.",
+  "drones": [
+    {
+      "drone_id": "D1",
+      "name": "Sim-Swift",
+      "current_position": [0, 0],
+      "battery": 100,
+      "max_payload_kg": 1.5,
+      "speed_kmh": 60,
+      "status": "available",
+      "current_mission_id": null
+    },
+    {
+      "drone_id": "D2",
+      "name": "Sim-Falcon",
+      "current_position": [0, 0],
+      "battery": 88,
+      "max_payload_kg": 2.5,
+      "speed_kmh": 52,
+      "status": "available",
+      "current_mission_id": null
+    },
+    {
+      "drone_id": "D3",
+      "name": "Sim-Heron",
+      "current_position": [0, 0],
+      "battery": 75,
+      "max_payload_kg": 3.5,
+      "speed_kmh": 45,
+      "status": "available",
+      "current_mission_id": null
+    },
+    {
+      "drone_id": "D4",
+      "name": "Sim-Kestrel",
+      "current_position": [0, 0],
+      "battery": 62,
+      "max_payload_kg": 4.2,
+      "speed_kmh": 40,
+      "status": "available",
+      "current_mission_id": null
+    },
+    {
+      "drone_id": "D5",
+      "name": "Sim-Atlas",
+      "current_position": [0, 0],
+      "battery": 95,
+      "max_payload_kg": 5.0,
+      "speed_kmh": 35,
+      "status": "available",
+      "current_mission_id": null
+    }
+  ]
+}
