@@ -1,0 +1,62 @@
+[
+  {
+    "drone_id": "D1",
+    "battery": 100.0,
+    "status": "available",
+    "current_position": [
+      0.0,
+      0.0
+    ],
+    "assigned_order": null,
+    "remaining_route": [],
+    "progress": 0.0
+  },
+  {
+    "drone_id": "D2",
+    "battery": 100.0,
+    "status": "available",
+    "current_position": [
+      0.0,
+      0.0
+    ],
+    "assigned_order": null,
+    "remaining_route": [],
+    "progress": 0.0
+  },
+  {
+    "drone_id": "D3",
+    "battery": 100.0,
+    "status": "available",
+    "current_position": [
+      0.0,
+      0.0
+    ],
+    "assigned_order": null,
+    "remaining_route": [],
+    "progress": 0.0
+  },
+  {
+    "drone_id": "D4",
+    "battery": 100.0,
+    "status": "available",
+    "current_position": [
+      0.0,
+      0.0
+    ],
+    "assigned_order": null,
+    "remaining_route": [],
+    "progress": 0.0
+  },
+  {
+    "drone_id": "D5",
+    "battery": 100.0,
+    "status": "available",
+    "current_position": [
+      0.0,
+      0.0
+    ],
+    "assigned_order": null,
+    "remaining_route": [],
+    "progress": 0.0
+  }
+]

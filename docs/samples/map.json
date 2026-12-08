@@ -1,0 +1,188 @@
+{
+  "nodes": {
+    "DEPOT": {
+      "x": 0,
+      "y": 0,
+      "type": "depot"
+    },
+    "N1": {
+      "x": 3,
+      "y": 2,
+      "type": "waypoint"
+    },
+    "N2": {
+      "x": -3,
+      "y": 2,
+      "type": "waypoint"
+    },
+    "N3": {
+      "x": -2,
+      "y": -3,
+      "type": "waypoint"
+    },
+    "N4": {
+      "x": 3,
+      "y": -2,
+      "type": "waypoint"
+    },
+    "HOSP_1": {
+      "x": 5,
+      "y": 4,
+      "type": "hospital"
+    },
+    "HOSP_2": {
+      "x": -5,
+      "y": 4,
+      "type": "hospital"
+    },
+    "HOSP_3": {
+      "x": 1,
+      "y": 6,
+      "type": "hospital"
+    },
+    "CLINIC_1": {
+      "x": 7,
+      "y": 1,
+      "type": "clinic"
+    },
+    "CLINIC_2": {
+      "x": -6,
+      "y": 0,
+      "type": "clinic"
+    },
+    "EMER_1": {
+      "x": -4,
+      "y": -5,
+      "type": "emergency_center"
+    },
+    "EMER_2": {
+      "x": 5,
+      "y": -4,
+      "type": "emergency_center"
+    },
+    "RURAL_1": {
+      "x": 1,
+      "y": -6,
+      "type": "rural_health_center"
+    },
+    "RURAL_2": {
+      "x": -1,
+      "y": 4,
+      "type": "rural_health_center"
+    },
+    "RZ_1": {
+      "x": 7,
+      "y": 6,
+      "type": "restricted"
+    },
+    "RURAL_3": {
+      "x": 9,
+      "y": 7,
+      "type": "rural_health_center"
+    }
+  },
+  "edges": [
+    [
+      "DEPOT",
+      "N1"
+    ],
+    [
+      "DEPOT",
+      "N2"
+    ],
+    [
+      "DEPOT",
+      "N3"
+    ],
+    [
+      "DEPOT",
+      "N4"
+    ],
+    [
+      "N1",
+      "HOSP_1"
+    ],
+    [
+      "N1",
+      "CLINIC_1"
+    ],
+    [
+      "N1",
+      "HOSP_3"
+    ],
+    [
+      "N1",
+      "N4"
+    ],
+    [
+      "N2",
+      "HOSP_2"
+    ],
+    [
+      "N2",
+      "CLINIC_2"
+    ],
+    [
+      "N2",
+      "RURAL_2"
+    ],
+    [
+      "N2",
+      "N3"
+    ],
+    [
+      "N3",
+      "EMER_1"
+    ],
+    [
+      "N3",
+      "CLINIC_2"
+    ],
+    [
+      "N3",
+      "RURAL_1"
+    ],
+    [
+      "N4",
+      "EMER_2"
+    ],
+    [
+      "N4",
+      "RURAL_1"
+    ],
+    [
+      "N4",
+      "CLINIC_1"
+    ],
+    [
+      "RURAL_2",
+      "HOSP_3"
+    ],
+    [
+      "HOSP_1",
+      "HOSP_3"
+    ],
+    [
+      "HOSP_1",
+      "CLINIC_1"
+    ],
+    [
+      "EMER_1",
+      "RURAL_1"
+    ],
+    [
+      "HOSP_1",
+      "RZ_1"
+    ],
+    [
+      "RZ_1",
+      "RURAL_3"
+    ]
+  ],
+  "blocked_edges": [
+    [
+      "N4",
+      "CLINIC_1"
+    ]
+  ]
+}

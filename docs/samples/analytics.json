@@ -1,0 +1,19 @@
+{
+  "simulation_id": "sim-1",
+  "total_orders": 20,
+  "assigned": 13,
+  "unassigned": 7,
+  "completed_deliveries": 13,
+  "late_deliveries": 0,
+  "planned_distance_km": 180.83030615440296,
+  "actual_distance_km": 180.83030615440296,
+  "planned_energy_pct": 440.1539336661593,
+  "actual_energy_pct": 440.1539336661593,
+  "average_delivery_time": 28.156755732292666,
+  "assignment_success_rate": 0.65,
+  "csp_execution_time_ms": 208.07639999975436,
+  "expanded_nodes": 1941,
+  "search_completed": true,
+  "constraint_violations": 0,
+  "violation_details": []
+}

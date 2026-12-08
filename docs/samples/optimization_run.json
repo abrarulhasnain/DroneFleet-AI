@@ -1,0 +1,286 @@
+{
+  "simulation_id": "sim-1",
+  "assignments": [
+    {
+      "order_id": "O1",
+      "drone_id": "D2",
+      "route": [
+        "DEPOT",
+        "N3",
+        "EMER_1"
+      ],
+      "return_route": [
+        "EMER_1",
+        "N3",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 14.847642462023492,
+      "estimated_energy": 28.824223232941605,
+      "departure_time": 0.0,
+      "arrival_time": 7.423821231011746
+    },
+    {
+      "order_id": "O3",
+      "drone_id": "D3",
+      "route": [
+        "DEPOT",
+        "N1",
+        "HOSP_1"
+      ],
+      "return_route": [
+        "HOSP_1",
+        "N1",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 17.15727573389381,
+      "estimated_energy": 27.794786688907976,
+      "departure_time": 2.0,
+      "arrival_time": 10.578637866946906
+    },
+    {
+      "order_id": "O6",
+      "drone_id": "D1",
+      "route": [
+        "DEPOT",
+        "N2",
+        "HOSP_2"
+      ],
+      "return_route": [
+        "HOSP_2",
+        "N2",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 12.867956800420359,
+      "estimated_energy": 28.30950496092479,
+      "departure_time": 5.0,
+      "arrival_time": 11.43397840021018
+    },
+    {
+      "order_id": "O9",
+      "drone_id": "D4",
+      "route": [
+        "DEPOT",
+        "N1",
+        "HOSP_3"
+      ],
+      "return_route": [
+        "HOSP_3",
+        "N1",
+        "DEPOT"
+      ],
+      "distance": 16.15537446092714,
+      "estimated_time": 24.23306169139071,
+      "estimated_energy": 41.357758619973474,
+      "departure_time": 7.0,
+      "arrival_time": 19.116530845695355
+    },
+    {
+      "order_id": "O13",
+      "drone_id": "D5",
+      "route": [
+        "DEPOT",
+        "N4",
+        "EMER_2"
+      ],
+      "return_route": [
+        "EMER_2",
+        "N4",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 22.05935451500633,
+      "estimated_energy": 29.33894150495842,
+      "departure_time": 10.0,
+      "arrival_time": 21.029677257503167
+    },
+    {
+      "order_id": "O16",
+      "drone_id": "D1",
+      "route": [
+        "DEPOT",
+        "N1",
+        "HOSP_3"
+      ],
+      "return_route": [
+        "HOSP_3",
+        "N1",
+        "DEPOT"
+      ],
+      "distance": 16.15537446092714,
+      "estimated_time": 16.15537446092714,
+      "estimated_energy": 36.51114628169533,
+      "departure_time": 24.945333040651555,
+      "arrival_time": 33.02302027111512
+    },
+    {
+      "order_id": "O7",
+      "drone_id": "D2",
+      "route": [
+        "DEPOT",
+        "N4",
+        "EMER_2"
+      ],
+      "return_route": [
+        "EMER_2",
+        "N4",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 14.847642462023492,
+      "estimated_energy": 31.655173729034082,
+      "departure_time": 25.05369827025889,
+      "arrival_time": 32.477519501270635
+    },
+    {
+      "order_id": "O11",
+      "drone_id": "D3",
+      "route": [
+        "DEPOT",
+        "N2",
+        "RURAL_2"
+      ],
+      "return_route": [
+        "RURAL_2",
+        "N2",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 17.15727573389381,
+      "estimated_energy": 31.91253286504249,
+      "departure_time": 32.355972406120806,
+      "arrival_time": 40.93461027306771
+    },
+    {
+      "order_id": "O17",
+      "drone_id": "D5",
+      "route": [
+        "DEPOT",
+        "N2",
+        "HOSP_2"
+      ],
+      "return_route": [
+        "HOSP_2",
+        "N2",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 22.05935451500633,
+      "estimated_energy": 37.31707472121904,
+      "departure_time": 40.64408989124594,
+      "arrival_time": 51.67376714874911
+    },
+    {
+      "order_id": "O14",
+      "drone_id": "D2",
+      "route": [
+        "DEPOT",
+        "N1",
+        "CLINIC_1"
+      ],
+      "return_route": [
+        "CLINIC_1",
+        "N1",
+        "DEPOT"
+      ],
+      "distance": 15.457313802163299,
+      "estimated_time": 17.83536207941919,
+      "estimated_energy": 36.479260573105385,
+      "departure_time": 47.8151341645409,
+      "arrival_time": 56.7328152042505
+    },
+    {
+      "order_id": "O12",
+      "drone_id": "D1",
+      "route": [
+        "DEPOT",
+        "N1",
+        "HOSP_1"
+      ],
+      "return_route": [
+        "HOSP_1",
+        "N1",
+        "DEPOT"
+      ],
+      "distance": 12.867956800420359,
+      "estimated_time": 12.867956800420359,
+      "estimated_energy": 28.05214582491638,
+      "departure_time": 50.22849407200252,
+      "arrival_time": 56.6624724722127
+    },
+    {
+      "order_id": "O10",
+      "drone_id": "D4",
+      "route": [
+        "DEPOT",
+        "N3",
+        "RURAL_1"
+      ],
+      "return_route": [
+        "RURAL_1",
+        "N3",
+        "DEPOT"
+      ],
+      "distance": 15.696383925166547,
+      "estimated_time": 23.54457588774982,
+      "estimated_energy": 43.94987499046633,
+      "departure_time": 51.07250134638408,
+      "arrival_time": 62.84478929025899
+    },
+    {
+      "order_id": "O15",
+      "drone_id": "D3",
+      "route": [
+        "DEPOT",
+        "N2",
+        "CLINIC_2"
+      ],
+      "return_route": [
+        "CLINIC_2",
+        "N2",
+        "DEPOT"
+      ],
+      "distance": 14.422205101855956,
+      "estimated_time": 19.229606802474606,
+      "estimated_energy": 38.651509672973965,
+      "departure_time": 57.49138135627524,
+      "arrival_time": 67.10618475751255
+    }
+  ],
+  "unassigned_orders": [
+    {
+      "order_id": "O2",
+      "reason": "feasible alone (drones D2, D3, D4, D5 could serve it), but in the best allocation found every feasible drone's schedule is full: adding it would break a deadline or the battery reserve for another trip"
+    },
+    {
+      "order_id": "O4",
+      "reason": "feasible alone (drones D3, D4, D5 could serve it), but in the best allocation found every feasible drone's schedule is full: adding it would break a deadline or the battery reserve for another trip"
+    },
+    {
+      "order_id": "O5",
+      "reason": "feasible alone (drones D1, D2, D3, D4, D5 could serve it), but in the best allocation found every feasible drone's schedule is full: adding it would break a deadline or the battery reserve for another trip"
+    },
+    {
+      "order_id": "O8",
+      "reason": "feasible alone (drones D1, D2, D3, D4, D5 could serve it), but in the best allocation found every feasible drone's schedule is full: adding it would break a deadline or the battery reserve for another trip"
+    },
+    {
+      "order_id": "O18",
+      "reason": "too heavy: 6.5 kg exceeds every available drone payload"
+    },
+    {
+      "order_id": "O19",
+      "reason": "unreachable: no valid route to RURAL_3"
+    },
+    {
+      "order_id": "O20",
+      "reason": "deadline alone impossible: cannot reach CLINIC_1 by t=18"
+    }
+  ],
+  "algorithm": "CSP + Backtracking + A*",
+  "execution_time_ms": 208.07639999975436,
+  "expanded_nodes": 1941,
+  "search_completed": true
+}
