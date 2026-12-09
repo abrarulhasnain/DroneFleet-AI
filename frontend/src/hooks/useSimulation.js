@@ -7,6 +7,7 @@ import {
   pauseSimulation,
   resetSimulation,
   stepSimulation,
+  blockEdge,
 } from "../api";
 
 // Mission in states par pahunch jaye to uska kaam khatam samjho
@@ -33,6 +34,8 @@ export default function useSimulation() {
   const [speed, setSpeed] = useState(2); // simulated minutes per real second
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const [blockResult, setBlockResult] = useState(null); // aakhri block ka jawab
+  const [mapVersion, setMapVersion] = useState(0); // badle to map dobara load hota hai
 
   const notify = useCallback((type, text) => {
     setMessage({ type, text, id: Date.now() });
@@ -73,7 +76,9 @@ export default function useSimulation() {
       const res = await initializeSimulation();
       setSimId(res.simulation_id);
       setOptimization(null);
+      setBlockResult(null);
       setPhase("initialized");
+      setMapVersion((v) => v + 1);
       try {
         await refresh(res.simulation_id);
       } catch {
@@ -117,6 +122,19 @@ export default function useSimulation() {
       setPhase(isFinished(s) ? "finished" : "paused");
     });
 
+  // Raaste par tala lagao
+  const block = (from, to) =>
+    run(async () => {
+      const res = await blockEdge(simId, from, to);
+      setBlockResult(res);
+      setMapVersion((v) => v + 1); // map dobara load ho, taake edge laal ho jaye
+      try {
+        await refresh(simId);
+      } catch {
+        /* agar refresh na ho to koi baat nahi */
+      }
+    }, `Edge ${from} - ${to} block ho gayi`);
+
   // ---- Live polling: running ke dauran har 1 second backend se poocho ----
   useEffect(() => {
     if (phase !== "running" || !simId) return;
@@ -145,6 +163,7 @@ export default function useSimulation() {
   return {
     simId, sim, optimization, phase,
     speed, setSpeed, busy, message,
-    initialize, optimize, start, pause, reset, step,
+    blockResult, mapVersion,
+    initialize, optimize, start, pause, reset, step, block,
   };
 }

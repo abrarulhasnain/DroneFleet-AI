@@ -34,7 +34,7 @@ const post = (path, body = {}) =>
   request(path, { method: "POST", body: JSON.stringify(body) });
 
 // ---- Data parhne wale ----
-export const getMap = () => request("/api/map");
+export const getMap = (id) => request(`/api/map${id ? `?simulation_id=${id}` : ""}`);
 export const getDrones = () => request("/api/drones");
 export const getOrders = () => request("/api/orders");
 export const getSimulation = (id) => request(`/api/simulation/${id}`);

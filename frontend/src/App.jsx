@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Plane, Map as MapIcon, Package, Activity } from "lucide-react";
-import { getMap, getDrones } from "./api";
+import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
 import DronePanel from "./components/DronePanel";
+import RightPanel from "./components/RightPanel";
+import BlockEdgePanel from "./components/BlockEdgePanel";
 import useSimulation from "./hooks/useSimulation";
 
 // Chhota sa dabba jo har panel ke liye use hoga
@@ -28,14 +30,21 @@ export default function App() {
   const [error, setError] = useState("");
   const [mapData, setMapData] = useState(null);
   const [initialDrones, setInitialDrones] = useState([]);
+  const [initialOrders, setInitialOrders] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // kaunsa drone chuna hua hai
 
   // Simulation ka poora dimaag (state + buttons ka kaam)
   const simulation = useSimulation();
 
-  // Page khulte hi map aur drones load karo (isi se connection bhi pata chal jata hai)
+  // Page khulte hi drones aur orders load karo (sirf ek baar)
   useEffect(() => {
-    getMap()
+    getDrones().then(setInitialDrones).catch(() => {});
+    getOrders().then(setInitialOrders).catch(() => {});
+  }, []);
+
+  // Map load karo. Initialize ya block ke baad mapVersion badalta hai, to map dobara load hota hai
+  useEffect(() => {
+    getMap(simulation.simId)
       .then((data) => {
         setMapData(data);
         setConnection("online");
@@ -44,16 +53,15 @@ export default function App() {
         setConnection("offline");
         setError(e.message);
       });
+  }, [simulation.simId, simulation.mapVersion]);
 
-    getDrones()
-      .then(setInitialDrones)
-      .catch(() => {});
-  }, []);
-
-  // Simulation chal rahi ho to uske live drones, warna shuru wale drones
+  // Simulation chal rahi ho to uske live data, warna shuru wala data
   const liveDrones = simulation.sim?.drones;
   const drones = liveDrones && liveDrones.length > 0 ? liveDrones : initialDrones;
+  const liveOrders = simulation.sim?.orders;
+  const orders = liveOrders && liveOrders.length > 0 ? liveOrders : initialOrders;
   const missions = simulation.sim?.missions || [];
+  const events = simulation.sim?.events || [];
 
   const dot = {
     checking: "bg-amber-400",
@@ -113,7 +121,14 @@ export default function App() {
         </Panel>
 
         <Panel title="Orders and Events" icon={Package}>
-          <p className="text-sm text-slate-500">Orders aur events yahan aayenge (F5).</p>
+          <RightPanel orders={orders} optimization={simulation.optimization} events={events} />
+          <BlockEdgePanel
+            mapData={mapData}
+            simId={simulation.simId}
+            busy={simulation.busy}
+            onBlock={simulation.block}
+            result={simulation.blockResult}
+          />
         </Panel>
       </main>
     </div>
