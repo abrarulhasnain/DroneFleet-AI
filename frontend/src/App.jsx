@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Plane, Map as MapIcon, Package, Activity } from "lucide-react";
 import { getMap } from "./api";
 import MapView from "./components/MapView";
+import ControlBar from "./components/ControlBar";
+import useSimulation from "./hooks/useSimulation";
 
 // Chhota sa dabba jo har panel ke liye use hoga
 function Panel({ title, icon: Icon, children, className = "" }) {
@@ -24,6 +26,9 @@ export default function App() {
   const [connection, setConnection] = useState("checking");
   const [error, setError] = useState("");
   const [mapData, setMapData] = useState(null);
+
+  // Simulation ka poora dimaag (state + buttons ka kaam)
+  const simulation = useSimulation();
 
   // Page khulte hi map load karo (isi se connection bhi pata chal jata hai)
   useEffect(() => {
@@ -75,6 +80,9 @@ export default function App() {
           {error}
         </div>
       )}
+
+      {/* ---- Control bar (buttons + clock) ---- */}
+      <ControlBar simulation={simulation} />
 
       {/* ---- 3 columns: drones | map | orders ---- */}
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
