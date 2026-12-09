@@ -1,0 +1,63 @@
+// Backend ka address .env se aata hai
+const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+// Har request yahin se guzarti hai. Galti ho to saaf message wala Error phenkta hai.
+async function request(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+  } catch {
+    throw new Error("Backend se connection nahi ho raha. Kya uvicorn chal raha hai?");
+  }
+
+  if (!res.ok) {
+    let message = `Request fail hui (${res.status})`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") message = body.detail;
+      else if (Array.isArray(body.detail))
+        message = body.detail.map((d) => d.msg).join(", ");
+    } catch {
+      /* body JSON nahi tha */
+    }
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+const post = (path, body = {}) =>
+  request(path, { method: "POST", body: JSON.stringify(body) });
+
+// ---- Data parhne wale ----
+export const getMap = () => request("/api/map");
+export const getDrones = () => request("/api/drones");
+export const getOrders = () => request("/api/orders");
+export const getSimulation = (id) => request(`/api/simulation/${id}`);
+export const getAnalytics = (id) =>
+  request(`/api/analytics${id ? `?simulation_id=${id}` : ""}`);
+export const getSimulations = () => request("/api/simulations");
+export const getSimulationAnalytics = (id) =>
+  request(`/api/simulations/${id}/analytics`);
+
+// ---- Kaam karwane wale ----
+export const initializeSimulation = () => post("/api/simulation/initialize");
+export const runOptimization = (id, maxNodes) =>
+  post("/api/optimization/run", {
+    simulation_id: id,
+    ...(maxNodes ? { max_nodes: maxNodes } : {}),
+  });
+export const startSimulation = (id, speed) =>
+  post("/api/simulation/start", { simulation_id: id, ...(speed ? { speed } : {}) });
+export const pauseSimulation = (id) =>
+  post("/api/simulation/pause", { simulation_id: id });
+export const resetSimulation = (id) =>
+  post("/api/simulation/reset", { simulation_id: id });
+export const stepSimulation = (id, minutes) =>
+  post("/api/simulation/step", { simulation_id: id, minutes });
+export const blockEdge = (id, from, to) =>
+  post("/api/map/block", { simulation_id: id, from, to });
