@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { STATUS_STYLE, ACTIVE_MISSION_STATES } from "../constants";
 
 // Har node type ka rang aur naam (legend mein bhi yehi use hota hai)
 const TYPE_STYLE = {
@@ -35,7 +36,7 @@ function normalizeMap(raw) {
 // A-B aur B-A ko ek hi edge samajhne ke liye
 const edgeKey = (a, b) => [a, b].sort().join("|");
 
-export default function MapView({ mapData }) {
+export default function MapView({ mapData, drones = [], missions = [], selectedId, onSelectDrone }) {
   const [hoverId, setHoverId] = useState(null);
 
   const map = useMemo(() => (mapData ? normalizeMap(mapData) : null), [mapData]);
@@ -59,6 +60,17 @@ export default function MapView({ mapData }) {
   const byId = Object.fromEntries(map.nodes.map((n) => [n.id, n]));
   const blockedSet = new Set(map.blocked.map(([a, b]) => edgeKey(a, b)));
   const hovered = hoverId ? byId[hoverId] : null;
+
+  // Chalte hue missions ke routes (jaate waqt route, wapsi mein return_route)
+  const routes = missions
+    .filter((m) => ACTIVE_MISSION_STATES.includes(m.state ?? m.status))
+    .map((m) => {
+      const state = m.state ?? m.status;
+      const ids = state === "returning" ? m.return_route : m.route;
+      const pts = (ids || []).map((id) => byId[id]).filter(Boolean);
+      return { key: m.mission_id ?? `${m.drone_id}-${m.order_id}`, droneId: m.drone_id, pts };
+    })
+    .filter((r) => r.pts.length > 1);
 
   return (
     <div className="relative h-full min-h-[420px]">
@@ -108,6 +120,25 @@ export default function MapView({ mapData }) {
           );
         })}
 
+        {/* ---- Chalte missions ke routes (behta hua dash) ---- */}
+        {routes.map((r) => {
+          const selected = r.droneId === selectedId;
+          return (
+            <polyline
+              key={r.key}
+              points={r.pts.map((p) => `${p.x},${-p.y}`).join(" ")}
+              fill="none"
+              stroke={selected ? "#fde047" : "#22d3ee"}
+              strokeOpacity={selected ? 1 : 0.5}
+              strokeWidth={selected ? 0.16 : 0.1}
+              strokeDasharray="0.3 0.2"
+              filter="url(#glow)"
+            >
+              <animate attributeName="stroke-dashoffset" from="0" to="-0.5" dur="1s" repeatCount="indefinite" />
+            </polyline>
+          );
+        })}
+
         {/* ---- Nodes (jagahein) ---- */}
         {map.nodes.map((n) => {
           const style = TYPE_STYLE[n.type] || { color: "#94a3b8" };
@@ -128,6 +159,36 @@ export default function MapView({ mapData }) {
               <circle cx={n.x} cy={-n.y} r="0.7" fill="transparent" style={{ cursor: "pointer" }} />
               <text x={n.x} y={-n.y + 0.95} textAnchor="middle" fontSize="0.42" fill="#cbd5e1">
                 {n.id}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* ---- Drones (sabse upar) ---- */}
+        {drones.map((d, i) => {
+          const pos = d.current_position;
+          if (!Array.isArray(pos)) return null;
+          const st = STATUS_STYLE[d.status] || { color: "#94a3b8" };
+          const selected = d.drone_id === selectedId;
+          // Depot par sab drones ek hi jagah hote hain, isliye thoda sa side mein hata dete hain
+          const offset = (i - (drones.length - 1) / 2) * 0.3;
+          return (
+            <g
+              key={d.drone_id}
+              onClick={() => onSelectDrone?.(selected ? null : d.drone_id)}
+              style={{
+                transform: `translate(${pos[0] + offset}px, ${-pos[1]}px)`,
+                transition: "transform 1s linear", // 1 second mein smoothly sarakna
+                cursor: "pointer",
+              }}
+            >
+              {selected && (
+                <circle r="0.75" fill="none" stroke={st.color} strokeWidth="0.06" strokeDasharray="0.15 0.12" />
+              )}
+              <circle r="0.36" fill={st.color} filter="url(#glow)" />
+              <circle r="0.15" fill="#060a13" />
+              <text y="-0.62" textAnchor="middle" fontSize="0.4" fontWeight="bold" fill={st.color}>
+                {d.drone_id}
               </text>
             </g>
           );

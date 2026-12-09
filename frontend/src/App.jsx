@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Plane, Map as MapIcon, Package, Activity } from "lucide-react";
-import { getMap } from "./api";
+import { getMap, getDrones } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
+import DronePanel from "./components/DronePanel";
 import useSimulation from "./hooks/useSimulation";
 
 // Chhota sa dabba jo har panel ke liye use hoga
@@ -26,11 +27,13 @@ export default function App() {
   const [connection, setConnection] = useState("checking");
   const [error, setError] = useState("");
   const [mapData, setMapData] = useState(null);
+  const [initialDrones, setInitialDrones] = useState([]);
+  const [selectedId, setSelectedId] = useState(null); // kaunsa drone chuna hua hai
 
   // Simulation ka poora dimaag (state + buttons ka kaam)
   const simulation = useSimulation();
 
-  // Page khulte hi map load karo (isi se connection bhi pata chal jata hai)
+  // Page khulte hi map aur drones load karo (isi se connection bhi pata chal jata hai)
   useEffect(() => {
     getMap()
       .then((data) => {
@@ -41,7 +44,16 @@ export default function App() {
         setConnection("offline");
         setError(e.message);
       });
+
+    getDrones()
+      .then(setInitialDrones)
+      .catch(() => {});
   }, []);
+
+  // Simulation chal rahi ho to uske live drones, warna shuru wale drones
+  const liveDrones = simulation.sim?.drones;
+  const drones = liveDrones && liveDrones.length > 0 ? liveDrones : initialDrones;
+  const missions = simulation.sim?.missions || [];
 
   const dot = {
     checking: "bg-amber-400",
@@ -87,11 +99,17 @@ export default function App() {
       {/* ---- 3 columns: drones | map | orders ---- */}
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
         <Panel title="Drones" icon={Activity}>
-          <p className="text-sm text-slate-500">Drone cards yahan aayenge (F4).</p>
+          <DronePanel drones={drones} selectedId={selectedId} onSelect={setSelectedId} />
         </Panel>
 
         <Panel title="Live Map" icon={MapIcon}>
-          <MapView mapData={mapData} />
+          <MapView
+            mapData={mapData}
+            drones={drones}
+            missions={missions}
+            selectedId={selectedId}
+            onSelectDrone={setSelectedId}
+          />
         </Panel>
 
         <Panel title="Orders and Events" icon={Package}>
