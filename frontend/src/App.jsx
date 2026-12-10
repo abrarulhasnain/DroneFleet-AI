@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Plane, Map as MapIcon, Package, Activity } from "lucide-react";
+import { Plane, Map as MapIcon, Package, Activity, LayoutDashboard, BarChart3 } from "lucide-react";
 import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
 import DronePanel from "./components/DronePanel";
 import RightPanel from "./components/RightPanel";
 import BlockEdgePanel from "./components/BlockEdgePanel";
+import AnalyticsPage from "./components/AnalyticsPage";
 import useSimulation from "./hooks/useSimulation";
 
 // Chhota sa dabba jo har panel ke liye use hoga
@@ -24,6 +25,21 @@ function Panel({ title, icon: Icon, children, className = "" }) {
   );
 }
 
+// Upar ke do tab buttons
+function TabButton({ active, icon: Icon, label, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+        active ? "bg-cyan-500/20 text-cyan-300" : "text-slate-500 hover:text-slate-300"
+      }`}
+    >
+      <Icon size={14} />
+      {label}
+    </button>
+  );
+}
+
 export default function App() {
   // "checking" | "online" | "offline"
   const [connection, setConnection] = useState("checking");
@@ -32,6 +48,7 @@ export default function App() {
   const [initialDrones, setInitialDrones] = useState([]);
   const [initialOrders, setInitialOrders] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // kaunsa drone chuna hua hai
+  const [page, setPage] = useState("dashboard"); // "dashboard" ya "analytics"
 
   // Simulation ka poora dimaag (state + buttons ka kaam)
   const simulation = useSimulation();
@@ -75,16 +92,32 @@ export default function App() {
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between rounded-2xl border border-line bg-panel/80 px-5 py-3"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/80 px-5 py-3"
       >
         <div className="flex items-center gap-3">
           <Plane className="text-glow" />
           <h1 className="text-lg font-bold tracking-wider">
             DroneFleet <span className="text-glow">AI</span>
           </h1>
-          <span className="hidden text-xs text-slate-500 sm:inline">
+          <span className="hidden text-xs text-slate-500 md:inline">
             Medical drone delivery simulation
           </span>
+        </div>
+
+        {/* ---- Page tabs ---- */}
+        <div className="flex gap-1 rounded-xl bg-space/60 p-1">
+          <TabButton
+            active={page === "dashboard"}
+            icon={LayoutDashboard}
+            label="Dashboard"
+            onClick={() => setPage("dashboard")}
+          />
+          <TabButton
+            active={page === "analytics"}
+            icon={BarChart3}
+            label="Analytics"
+            onClick={() => setPage("analytics")}
+          />
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -101,36 +134,43 @@ export default function App() {
         </div>
       )}
 
-      {/* ---- Control bar (buttons + clock) ---- */}
+      {/* ---- Control bar dono pages par dikhta hai ---- */}
       <ControlBar simulation={simulation} />
 
-      {/* ---- 3 columns: drones | map | orders ---- */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
-        <Panel title="Drones" icon={Activity}>
-          <DronePanel drones={drones} selectedId={selectedId} onSelect={setSelectedId} />
-        </Panel>
+      {page === "dashboard" ? (
+        /* ---- 3 columns: drones | map | orders ---- */
+        <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
+          <Panel title="Drones" icon={Activity}>
+            <DronePanel drones={drones} selectedId={selectedId} onSelect={setSelectedId} />
+          </Panel>
 
-        <Panel title="Live Map" icon={MapIcon}>
-          <MapView
-            mapData={mapData}
-            drones={drones}
-            missions={missions}
-            selectedId={selectedId}
-            onSelectDrone={setSelectedId}
-          />
-        </Panel>
+          <Panel title="Live Map" icon={MapIcon}>
+            <MapView
+              mapData={mapData}
+              drones={drones}
+              missions={missions}
+              selectedId={selectedId}
+              onSelectDrone={setSelectedId}
+            />
+          </Panel>
 
-        <Panel title="Orders and Events" icon={Package}>
-          <RightPanel orders={orders} optimization={simulation.optimization} events={events} />
-          <BlockEdgePanel
-            mapData={mapData}
-            simId={simulation.simId}
-            busy={simulation.busy}
-            onBlock={simulation.block}
-            result={simulation.blockResult}
-          />
-        </Panel>
-      </main>
+          <Panel title="Orders and Events" icon={Package}>
+            <RightPanel orders={orders} optimization={simulation.optimization} events={events} />
+            <BlockEdgePanel
+              mapData={mapData}
+              simId={simulation.simId}
+              busy={simulation.busy}
+              onBlock={simulation.block}
+              result={simulation.blockResult}
+            />
+          </Panel>
+        </main>
+      ) : (
+        /* ---- Analytics page ---- */
+        <main className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-panel/80 p-4">
+          <AnalyticsPage simId={simulation.simId} phase={simulation.phase} />
+        </main>
+      )}
     </div>
   );
 }
