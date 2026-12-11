@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Plane, Map as MapIcon, Package, Activity, LayoutDashboard, BarChart3 } from "lucide-react";
+import {
+  Plane, Map as MapIcon, Package, Activity,
+  LayoutDashboard, BarChart3, BookOpen,
+} from "lucide-react";
 import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
@@ -8,6 +11,7 @@ import DronePanel from "./components/DronePanel";
 import RightPanel from "./components/RightPanel";
 import BlockEdgePanel from "./components/BlockEdgePanel";
 import AnalyticsPage from "./components/AnalyticsPage";
+import HowItWorks from "./components/HowItWorks";
 import useSimulation from "./hooks/useSimulation";
 
 // Chhota sa dabba jo har panel ke liye use hoga
@@ -25,7 +29,7 @@ function Panel({ title, icon: Icon, children, className = "" }) {
   );
 }
 
-// Upar ke do tab buttons
+// Upar ke tab buttons
 function TabButton({ active, icon: Icon, label, onClick }) {
   return (
     <button
@@ -48,7 +52,7 @@ export default function App() {
   const [initialDrones, setInitialDrones] = useState([]);
   const [initialOrders, setInitialOrders] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // kaunsa drone chuna hua hai
-  const [page, setPage] = useState("dashboard"); // "dashboard" ya "analytics"
+  const [page, setPage] = useState("dashboard"); // "dashboard" | "analytics" | "how"
 
   // Simulation ka poora dimaag (state + buttons ka kaam)
   const simulation = useSimulation();
@@ -118,6 +122,12 @@ export default function App() {
             label="Analytics"
             onClick={() => setPage("analytics")}
           />
+          <TabButton
+            active={page === "how"}
+            icon={BookOpen}
+            label="How it works"
+            onClick={() => setPage("how")}
+          />
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -134,10 +144,10 @@ export default function App() {
         </div>
       )}
 
-      {/* ---- Control bar dono pages par dikhta hai ---- */}
+      {/* ---- Control bar teeno pages par dikhta hai ---- */}
       <ControlBar simulation={simulation} />
 
-      {page === "dashboard" ? (
+      {page === "dashboard" && (
         /* ---- 3 columns: drones | map | orders ---- */
         <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
           <Panel title="Drones" icon={Activity}>
@@ -165,10 +175,17 @@ export default function App() {
             />
           </Panel>
         </main>
-      ) : (
-        /* ---- Analytics page ---- */
+      )}
+
+      {page === "analytics" && (
         <main className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-panel/80 p-4">
           <AnalyticsPage simId={simulation.simId} phase={simulation.phase} />
+        </main>
+      )}
+
+      {page === "how" && (
+        <main className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-panel/80 p-4">
+          <HowItWorks />
         </main>
       )}
     </div>
