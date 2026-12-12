@@ -14,7 +14,7 @@
   --color-warn: #d4a24c;     /* warning, urgent */
   --color-bad: #d8706a;      /* error, critical, blocked */
   --color-violet: #a595e0;   /* secondary accent */
-  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
 }
 
 html,
