@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Power, Cpu, Play, Pause, RotateCcw, SkipForward } from "lucide-react";
+import { Power, Cpu, Play, Pause, RotateCcw, SkipForward, Zap } from "lucide-react";
 
 // Status chip: label and colors for each phase
 const PHASE_INFO = {
@@ -44,7 +44,7 @@ function formatClock(t) {
 export default function ControlBar({ simulation }) {
   const {
     sim, phase, speed, setSpeed, busy, message,
-    initialize, optimize, start, pause, reset, step,
+    initialize, optimize, start, pause, reset, step, runDemo,
   } = simulation;
 
   const [minutes, setMinutes] = useState(5);
@@ -69,6 +69,7 @@ export default function ControlBar({ simulation }) {
 
         {/* ---- Main buttons ---- */}
         <div className="flex flex-wrap items-center gap-2">
+          <Btn icon={Zap} label="Run Demo" tone="ok" onClick={runDemo} disabled={busy || phase === "running"} />
           <Btn icon={Power} label="Initialize" onClick={initialize} disabled={busy} />
           <Btn icon={Cpu} label="Optimize" tone="violet" onClick={optimize} disabled={busy || phase !== "initialized"} />
           <Btn icon={Play} label="Start" tone="ok" onClick={start} disabled={busy || !canStart} />

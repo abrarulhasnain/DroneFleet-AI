@@ -6,6 +6,7 @@ import {
 import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
+import KpiStrip from "./components/KpiStrip";
 import DronePanel from "./components/DronePanel";
 import RightPanel from "./components/RightPanel";
 import BlockEdgePanel from "./components/BlockEdgePanel";
@@ -127,6 +128,16 @@ export default function App() {
 
       {/* ---- Control bar is shown on every page ---- */}
       <ControlBar simulation={simulation} />
+
+      {/* ---- KPI strip (dashboard only) ---- */}
+      {page === "dashboard" && (
+        <KpiStrip
+          drones={drones}
+          orders={orders}
+          sim={simulation.sim}
+          optimization={simulation.optimization}
+        />
+      )}
 
       {page === "dashboard" && (
         <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[280px_1fr_340px]">

@@ -135,6 +135,25 @@ export default function useSimulation() {
       }
     }, `Road ${from} - ${to} blocked`);
 
+  // One click demo: initialize, optimize and start in a row
+  const runDemo = () =>
+    run(async () => {
+      const init = await initializeSimulation();
+      const id = init.simulation_id;
+      setSimId(id);
+      setBlockResult(null);
+      setMapVersion((v) => v + 1);
+      setPhase("initialized");
+
+      const opt = await runOptimization(id);
+      setOptimization(opt);
+      setPhase("optimized");
+
+      await startSimulation(id, speed);
+      setPhase("running");
+      await refresh(id);
+    }, "Demo started");
+
   // ---- Live polling: while running, ask the backend every second ----
   useEffect(() => {
     if (phase !== "running" || !simId) return;
@@ -164,6 +183,6 @@ export default function useSimulation() {
     simId, sim, optimization, phase,
     speed, setSpeed, busy, message,
     blockResult, mapVersion,
-    initialize, optimize, start, pause, reset, step, block,
+    initialize, optimize, start, pause, reset, step, block, runDemo,
   };
 }
