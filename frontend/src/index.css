@@ -1,11 +1,20 @@
 @import "tailwindcss";
 
-/* Poore app ke colors ek jagah. Baad mein yahin se theme badal sakte hain. */
+/* One place for the whole palette. Tailwind turns these into classes like bg-surface, text-mute, border-edge. */
 @theme {
-  --color-space: #060a13;
-  --color-panel: #0c1322;
-  --color-line: #1b2842;
-  --color-glow: #22d3ee;
+  --color-canvas: #0e1116;   /* page background */
+  --color-surface: #151a21;  /* cards and panels */
+  --color-raised: #1b212a;   /* inputs, hover states */
+  --color-edge: #262e39;     /* borders */
+  --color-ink: #e7eaee;      /* main text */
+  --color-mute: #8b96a5;     /* secondary text */
+  --color-faint: #5c6675;    /* hints, disabled text */
+  --color-accent: #6f9bf2;   /* primary blue */
+  --color-ok: #5fb98a;       /* success, delivered */
+  --color-warn: #d4a24c;     /* warning, urgent */
+  --color-bad: #d8706a;      /* error, critical, blocked */
+  --color-violet: #a595e0;   /* secondary accent */
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
 }
 
 html,
@@ -16,16 +25,26 @@ body,
 
 body {
   margin: 0;
-  background: radial-gradient(circle at 50% 0%, #0e1a33 0%, #060a13 60%);
-  color: #e2e8f0;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Patli, dark scrollbar */
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3340 transparent;
+}
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1b2842;
+  background: #2a3340;
   border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
