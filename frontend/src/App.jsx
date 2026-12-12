@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Plane, Map as MapIcon, Package, Activity,
-  LayoutDashboard, BarChart3, BookOpen,
+  LayoutDashboard, BarChart3, BookOpen, CalendarClock,
 } from "lucide-react";
 import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
@@ -11,6 +11,7 @@ import DronePanel from "./components/DronePanel";
 import RightPanel from "./components/RightPanel";
 import BlockEdgePanel from "./components/BlockEdgePanel";
 import AnalyticsPage from "./components/AnalyticsPage";
+import TimelinePage from "./components/TimelinePage";
 import HowItWorks from "./components/HowItWorks";
 import useSimulation from "./hooks/useSimulation";
 
@@ -58,7 +59,7 @@ export default function App() {
   const [initialDrones, setInitialDrones] = useState([]);
   const [initialOrders, setInitialOrders] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // selected drone
-  const [page, setPage] = useState("dashboard"); // "dashboard" | "analytics" | "how"
+  const [page, setPage] = useState("dashboard"); // "dashboard" | "schedule" | "analytics" | "how"
 
   // The simulation brain (state, buttons, polling)
   const simulation = useSimulation();
@@ -108,6 +109,7 @@ export default function App() {
 
         <div className="flex gap-1 rounded-lg bg-canvas p-1">
           <TabButton active={page === "dashboard"} icon={LayoutDashboard} label="Dashboard" onClick={() => setPage("dashboard")} />
+          <TabButton active={page === "schedule"} icon={CalendarClock} label="Schedule" onClick={() => setPage("schedule")} />
           <TabButton active={page === "analytics"} icon={BarChart3} label="Analytics" onClick={() => setPage("analytics")} />
           <TabButton active={page === "how"} icon={BookOpen} label="How it works" onClick={() => setPage("how")} />
         </div>
@@ -165,6 +167,18 @@ export default function App() {
               result={simulation.blockResult}
             />
           </Panel>
+        </main>
+      )}
+
+      {page === "schedule" && (
+        <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
+          <TimelinePage
+            drones={drones}
+            orders={orders}
+            optimization={simulation.optimization}
+            missions={missions}
+            currentTime={simulation.sim?.current_time || 0}
+          />
         </main>
       )}
 
