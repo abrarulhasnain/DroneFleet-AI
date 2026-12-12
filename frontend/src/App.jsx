@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import {
   Plane, Map as MapIcon, Package, Activity,
   LayoutDashboard, BarChart3, BookOpen,
@@ -14,28 +13,34 @@ import AnalyticsPage from "./components/AnalyticsPage";
 import HowItWorks from "./components/HowItWorks";
 import useSimulation from "./hooks/useSimulation";
 
-// Chhota sa dabba jo har panel ke liye use hoga
-function Panel({ title, icon: Icon, children, className = "" }) {
+// Card used for every column. "flush" removes the padding (the map needs the full area).
+function Panel({ title, icon: Icon, children, flush = false, className = "" }) {
   return (
     <section
-      className={`flex flex-col rounded-2xl border border-line bg-panel/80 backdrop-blur ${className}`}
+      className={`flex min-h-0 flex-col rounded-xl border border-edge bg-surface ${className}`}
     >
-      <header className="flex items-center gap-2 border-b border-line px-4 py-3 text-sm font-semibold tracking-wide text-slate-300">
-        <Icon size={16} className="text-glow" />
+      <header className="flex items-center gap-2 border-b border-edge px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-mute">
+        <Icon size={14} className="text-accent" />
         {title}
       </header>
-      <div className="flex-1 overflow-auto p-4">{children}</div>
+      {flush ? (
+        <div className="relative min-h-0 flex-1">
+          <div className="absolute inset-0">{children}</div>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+      )}
     </section>
   );
 }
 
-// Upar ke tab buttons
+// Page tab button in the top bar
 function TabButton({ active, icon: Icon, label, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-        active ? "bg-cyan-500/20 text-cyan-300" : "text-slate-500 hover:text-slate-300"
+      className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+        active ? "bg-accent/15 text-accent" : "text-mute hover:text-ink"
       }`}
     >
       <Icon size={14} />
@@ -51,19 +56,19 @@ export default function App() {
   const [mapData, setMapData] = useState(null);
   const [initialDrones, setInitialDrones] = useState([]);
   const [initialOrders, setInitialOrders] = useState([]);
-  const [selectedId, setSelectedId] = useState(null); // kaunsa drone chuna hua hai
+  const [selectedId, setSelectedId] = useState(null); // selected drone
   const [page, setPage] = useState("dashboard"); // "dashboard" | "analytics" | "how"
 
-  // Simulation ka poora dimaag (state + buttons ka kaam)
+  // The simulation brain (state, buttons, polling)
   const simulation = useSimulation();
 
-  // Page khulte hi drones aur orders load karo (sirf ek baar)
+  // Load drones and orders once
   useEffect(() => {
     getDrones().then(setInitialDrones).catch(() => {});
     getOrders().then(setInitialOrders).catch(() => {});
   }, []);
 
-  // Map load karo. Initialize ya block ke baad mapVersion badalta hai, to map dobara load hota hai
+  // Load the map. It reloads after initialize or after a road is blocked.
   useEffect(() => {
     getMap(simulation.simId)
       .then((data) => {
@@ -76,7 +81,7 @@ export default function App() {
       });
   }, [simulation.simId, simulation.mapVersion]);
 
-  // Simulation chal rahi ho to uske live data, warna shuru wala data
+  // Use live data when a simulation exists, otherwise the initial data
   const liveDrones = simulation.sim?.drones;
   const drones = liveDrones && liveDrones.length > 0 ? liveDrones : initialDrones;
   const liveOrders = simulation.sim?.orders;
@@ -84,77 +89,52 @@ export default function App() {
   const missions = simulation.sim?.missions || [];
   const events = simulation.sim?.events || [];
 
-  const dot = {
-    checking: "bg-amber-400",
-    online: "bg-emerald-400",
-    offline: "bg-red-500",
-  }[connection];
+  const dot = { checking: "bg-warn", online: "bg-ok", offline: "bg-bad" }[connection];
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       {/* ---- Top bar ---- */}
-      <motion.header
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/80 px-5 py-3"
-      >
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-surface px-4 py-2">
         <div className="flex items-center gap-3">
-          <Plane className="text-glow" />
-          <h1 className="text-lg font-bold tracking-wider">
-            DroneFleet <span className="text-glow">AI</span>
+          <Plane size={20} className="text-accent" />
+          <h1 className="text-base font-semibold tracking-wide text-ink">
+            DroneFleet <span className="text-accent">AI</span>
           </h1>
-          <span className="hidden text-xs text-slate-500 md:inline">
+          <span className="hidden text-xs text-faint md:inline">
             Medical drone delivery simulation
           </span>
         </div>
 
-        {/* ---- Page tabs ---- */}
-        <div className="flex gap-1 rounded-xl bg-space/60 p-1">
-          <TabButton
-            active={page === "dashboard"}
-            icon={LayoutDashboard}
-            label="Dashboard"
-            onClick={() => setPage("dashboard")}
-          />
-          <TabButton
-            active={page === "analytics"}
-            icon={BarChart3}
-            label="Analytics"
-            onClick={() => setPage("analytics")}
-          />
-          <TabButton
-            active={page === "how"}
-            icon={BookOpen}
-            label="How it works"
-            onClick={() => setPage("how")}
-          />
+        <div className="flex gap-1 rounded-lg bg-canvas p-1">
+          <TabButton active={page === "dashboard"} icon={LayoutDashboard} label="Dashboard" onClick={() => setPage("dashboard")} />
+          <TabButton active={page === "analytics"} icon={BarChart3} label="Analytics" onClick={() => setPage("analytics")} />
+          <TabButton active={page === "how"} icon={BookOpen} label="How it works" onClick={() => setPage("how")} />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className={`h-2.5 w-2.5 animate-pulse rounded-full ${dot}`} />
+        <div className="flex items-center gap-2 text-xs text-mute">
+          <span className={`h-2 w-2 rounded-full ${dot}`} />
           {connection === "online" && "Backend connected"}
           {connection === "checking" && "Connecting..."}
           {connection === "offline" && "Backend offline"}
         </div>
-      </motion.header>
+      </header>
 
       {connection === "offline" && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm text-red-300">
+        <div className="rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad">
           {error}
         </div>
       )}
 
-      {/* ---- Control bar teeno pages par dikhta hai ---- */}
+      {/* ---- Control bar is shown on every page ---- */}
       <ControlBar simulation={simulation} />
 
       {page === "dashboard" && (
-        /* ---- 3 columns: drones | map | orders ---- */
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[300px_1fr_340px]">
+        <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[280px_1fr_340px]">
           <Panel title="Drones" icon={Activity}>
             <DronePanel drones={drones} selectedId={selectedId} onSelect={setSelectedId} />
           </Panel>
 
-          <Panel title="Live Map" icon={MapIcon}>
+          <Panel title="Live Map" icon={MapIcon} flush className="min-h-[480px]">
             <MapView
               mapData={mapData}
               drones={drones}
@@ -178,13 +158,13 @@ export default function App() {
       )}
 
       {page === "analytics" && (
-        <main className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-panel/80 p-4">
+        <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
           <AnalyticsPage simId={simulation.simId} phase={simulation.phase} />
         </main>
       )}
 
       {page === "how" && (
-        <main className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-panel/80 p-4">
+        <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
           <HowItWorks />
         </main>
       )}

@@ -1,7 +1,7 @@
-// Backend ka address .env se aata hai
+// The backend address comes from .env
 const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-// Har request yahin se guzarti hai. Galti ho to saaf message wala Error phenkta hai.
+// Every request goes through here. On failure it throws an Error with a readable message.
 async function request(path, options = {}) {
   let res;
   try {
@@ -10,18 +10,19 @@ async function request(path, options = {}) {
       ...options,
     });
   } catch {
-    throw new Error("Backend se connection nahi ho raha. Kya uvicorn chal raha hai?");
+    throw new Error("Cannot reach the backend. Is uvicorn running?");
   }
 
   if (!res.ok) {
-    let message = `Request fail hui (${res.status})`;
+    let message = `Request failed (${res.status})`;
     try {
       const body = await res.json();
+      // FastAPI sends {"detail": "text"}, or a list of errors for 422
       if (typeof body.detail === "string") message = body.detail;
       else if (Array.isArray(body.detail))
         message = body.detail.map((d) => d.msg).join(", ");
     } catch {
-      /* body JSON nahi tha */
+      /* the body was not JSON, keep the default message */
     }
     const err = new Error(message);
     err.status = res.status;
@@ -33,7 +34,7 @@ async function request(path, options = {}) {
 const post = (path, body = {}) =>
   request(path, { method: "POST", body: JSON.stringify(body) });
 
-// ---- Data parhne wale ----
+// ---- Read data ----
 export const getMap = (id) => request(`/api/map${id ? `?simulation_id=${id}` : ""}`);
 export const getDrones = () => request("/api/drones");
 export const getOrders = () => request("/api/orders");
@@ -44,7 +45,7 @@ export const getSimulations = () => request("/api/simulations");
 export const getSimulationAnalytics = (id) =>
   request(`/api/simulations/${id}/analytics`);
 
-// ---- Kaam karwane wale ----
+// ---- Actions ----
 export const initializeSimulation = () => post("/api/simulation/initialize");
 export const runOptimization = (id, maxNodes) =>
   post("/api/optimization/run", {

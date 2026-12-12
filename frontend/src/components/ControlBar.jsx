@@ -1,39 +1,39 @@
 import { useState } from "react";
 import { Power, Cpu, Play, Pause, RotateCcw, SkipForward } from "lucide-react";
 
-// Phase ka naam aur rang (status chip ke liye)
+// Status chip: label and colors for each phase
 const PHASE_INFO = {
-  none: { label: "Not started", cls: "bg-slate-500/20 text-slate-300" },
-  initialized: { label: "Initialized", cls: "bg-sky-500/20 text-sky-300" },
-  optimized: { label: "Ready", cls: "bg-violet-500/20 text-violet-300" },
-  running: { label: "Running", cls: "bg-emerald-500/20 text-emerald-300" },
-  paused: { label: "Paused", cls: "bg-amber-500/20 text-amber-300" },
-  finished: { label: "Finished", cls: "bg-cyan-500/20 text-cyan-300" },
+  none: { label: "Not started", cls: "bg-faint/15 text-mute" },
+  initialized: { label: "Initialized", cls: "bg-accent/15 text-accent" },
+  optimized: { label: "Ready", cls: "bg-violet/15 text-violet" },
+  running: { label: "Running", cls: "bg-ok/15 text-ok" },
+  paused: { label: "Paused", cls: "bg-warn/15 text-warn" },
+  finished: { label: "Finished", cls: "bg-accent/15 text-accent" },
 };
 
-// Tailwind ko poori class names chahiye, isliye rang yahan likhe hain
+// Tailwind needs full class names, so each tone is written out
 const TONE = {
-  cyan: "border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10",
-  violet: "border-violet-500/40 text-violet-300 hover:bg-violet-500/10",
-  green: "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10",
-  amber: "border-amber-500/40 text-amber-300 hover:bg-amber-500/10",
-  red: "border-red-500/40 text-red-300 hover:bg-red-500/10",
+  accent: "border-accent/30 text-accent hover:bg-accent/10",
+  violet: "border-violet/30 text-violet hover:bg-violet/10",
+  ok: "border-ok/30 text-ok hover:bg-ok/10",
+  warn: "border-warn/30 text-warn hover:bg-warn/10",
+  bad: "border-bad/30 text-bad hover:bg-bad/10",
 };
 
-function Btn({ icon: Icon, label, onClick, disabled, tone = "cyan" }) {
+function Btn({ icon: Icon, label, onClick, disabled, tone = "accent" }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${TONE[tone]} disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent`}
+      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${TONE[tone]} disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent`}
     >
-      <Icon size={16} />
+      <Icon size={14} />
       {label}
     </button>
   );
 }
 
-// Simulated minutes ko mm:ss mein dikhao
+// Show simulated minutes as mm:ss
 function formatClock(t) {
   const total = t || 0;
   const m = Math.floor(total);
@@ -53,47 +53,46 @@ export default function ControlBar({ simulation }) {
   const canStart = phase === "optimized" || phase === "paused";
 
   return (
-    <div className="rounded-2xl border border-line bg-panel/80 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-4">
+    <div className="rounded-xl border border-edge bg-surface px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {/* ---- Simulation clock ---- */}
-        <div className="rounded-xl border border-line bg-space/70 px-4 py-2 text-center">
-          <p className="font-mono text-3xl font-bold tracking-widest text-glow">
+        <div className="flex items-baseline gap-2">
+          <span className="font-mono text-2xl font-semibold tracking-wider text-ink">
             {formatClock(sim?.current_time)}
-          </p>
-          <p className="text-[10px] uppercase tracking-wider text-slate-500">
-            simulated time (min:sec)
-          </p>
+          </span>
+          <span className="text-[10px] uppercase tracking-wider text-faint">sim time</span>
         </div>
 
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${info.cls}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${info.cls}`}>
           {info.label}
         </span>
 
-        {/* ---- Buttons ---- */}
+        {/* ---- Main buttons ---- */}
         <div className="flex flex-wrap items-center gap-2">
           <Btn icon={Power} label="Initialize" onClick={initialize} disabled={busy} />
           <Btn icon={Cpu} label="Optimize" tone="violet" onClick={optimize} disabled={busy || phase !== "initialized"} />
-          <Btn icon={Play} label="Start" tone="green" onClick={start} disabled={busy || !canStart} />
-          <Btn icon={Pause} label="Pause" tone="amber" onClick={pause} disabled={busy || phase !== "running"} />
+          <Btn icon={Play} label="Start" tone="ok" onClick={start} disabled={busy || !canStart} />
+          <Btn icon={Pause} label="Pause" tone="warn" onClick={pause} disabled={busy || phase !== "running"} />
           <Btn
             icon={RotateCcw}
             label="Reset"
-            tone="red"
+            tone="bad"
             onClick={reset}
             disabled={busy || !["optimized", "running", "paused", "finished"].includes(phase)}
           />
         </div>
 
-        {/* ---- Step aur speed ---- */}
-        <div className="ml-auto flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        {/* ---- Manual step and speed ---- */}
+        <div className="ml-auto flex flex-wrap items-center gap-2 text-xs text-mute">
           <input
             type="number"
             min="0.5"
             step="0.5"
             value={minutes}
             onChange={(e) => setMinutes(Number(e.target.value))}
-            className="w-16 rounded-lg border border-line bg-space px-2 py-1.5 text-slate-200"
+            className="w-14 rounded-lg border border-edge bg-raised px-2 py-1.5 text-ink outline-none focus:border-accent/60"
           />
+          <span>min</span>
           <Btn
             icon={SkipForward}
             label="Step"
@@ -104,7 +103,7 @@ export default function ControlBar({ simulation }) {
           <select
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
-            className="rounded-lg border border-line bg-space px-2 py-1.5 text-slate-200"
+            className="rounded-lg border border-edge bg-raised px-2 py-1.5 text-ink outline-none focus:border-accent/60"
           >
             <option value={1}>1x</option>
             <option value={2}>2x</option>
@@ -117,10 +116,10 @@ export default function ControlBar({ simulation }) {
       {/* ---- Success / error message ---- */}
       {message && (
         <p
-          className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+          className={`mt-2 rounded-lg px-3 py-1.5 text-xs ${
             message.type === "error"
-              ? "border border-red-500/40 bg-red-500/10 text-red-300"
-              : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+              ? "border border-bad/30 bg-bad/10 text-bad"
+              : "border border-ok/30 bg-ok/10 text-ok"
           }`}
         >
           {message.text}

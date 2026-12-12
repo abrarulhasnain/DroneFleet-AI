@@ -1,18 +1,7 @@
 import { useMemo, useState } from "react";
-import { STATUS_STYLE, ACTIVE_MISSION_STATES } from "../constants";
+import { COLORS, NODE_STYLE, STATUS_STYLE, ACTIVE_MISSION_STATES } from "../constants";
 
-// Har node type ka rang aur naam (legend mein bhi yehi use hota hai)
-const TYPE_STYLE = {
-  depot: { color: "#22d3ee", label: "Depot" },
-  waypoint: { color: "#64748b", label: "Waypoint" },
-  hospital: { color: "#f43f5e", label: "Hospital" },
-  clinic: { color: "#a78bfa", label: "Clinic" },
-  emergency_center: { color: "#fb923c", label: "Emergency center" },
-  rural_health_center: { color: "#34d399", label: "Rural health center" },
-  restricted: { color: "#ef4444", label: "Restricted zone" },
-};
-
-// Backend ka JSON ko ek jaisi shakal mein badalte hain
+// Convert the backend map JSON into one simple shape
 function normalizeMap(raw) {
   const nodes = Array.isArray(raw.nodes)
     ? raw.nodes.map((n) => ({ id: n.id ?? n.node_id, x: n.x, y: n.y, type: n.type }))
@@ -33,7 +22,7 @@ function normalizeMap(raw) {
   };
 }
 
-// A-B aur B-A ko ek hi edge samajhne ke liye
+// A-B and B-A are the same road
 const edgeKey = (a, b) => [a, b].sort().join("|");
 
 export default function MapView({ mapData, drones = [], missions = [], selectedId, onSelectDrone }) {
@@ -41,12 +30,12 @@ export default function MapView({ mapData, drones = [], missions = [], selectedI
 
   const map = useMemo(() => (mapData ? normalizeMap(mapData) : null), [mapData]);
 
-  // Map ko screen mein fit karne ka hisaab (scale aur offset)
+  // Scale and offset so the whole map fits the panel (coordinates can be negative)
   const view = useMemo(() => {
     if (!map || map.nodes.length === 0) return null;
     const xs = map.nodes.map((n) => n.x);
-    const ys = map.nodes.map((n) => -n.y); // y ulta: screen par neeche badhta hai
-    const pad = 2;
+    const ys = map.nodes.map((n) => -n.y); // flip y: the screen grows downwards
+    const pad = 1.8;
     const minX = Math.min(...xs) - pad;
     const minY = Math.min(...ys) - pad;
     const w = Math.max(...xs) + pad - minX;
@@ -54,14 +43,14 @@ export default function MapView({ mapData, drones = [], missions = [], selectedI
     return { minX, minY, w, h };
   }, [map]);
 
-  if (!mapData) return <p className="text-sm text-slate-500">Map load ho raha hai...</p>;
-  if (!map || !view) return <p className="text-sm text-red-400">Map ka data samajh nahi aaya.</p>;
+  if (!mapData) return <p className="p-4 text-sm text-faint">Loading map...</p>;
+  if (!map || !view) return <p className="p-4 text-sm text-bad">The map data could not be read.</p>;
 
   const byId = Object.fromEntries(map.nodes.map((n) => [n.id, n]));
   const blockedSet = new Set(map.blocked.map(([a, b]) => edgeKey(a, b)));
   const hovered = hoverId ? byId[hoverId] : null;
 
-  // Chalte hue missions ke routes (jaate waqt route, wapsi mein return_route)
+  // Routes of missions that are in the air (outbound route, or return route when returning)
   const routes = missions
     .filter((m) => ACTIVE_MISSION_STATES.includes(m.state ?? m.status))
     .map((m) => {
@@ -73,151 +62,180 @@ export default function MapView({ mapData, drones = [], missions = [], selectedI
     .filter((r) => r.pts.length > 1);
 
   return (
-    <div className="relative h-full min-h-[420px]">
-      <svg
-        className="absolute inset-0 h-full w-full"
-        viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`}
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <defs>
-          <pattern id="grid" width="1" height="1" patternUnits="userSpaceOnUse">
-            <path d="M1 0H0V1" fill="none" stroke="#1b2842" strokeWidth="0.03" />
-          </pattern>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="0.12" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+    <div className="flex h-full flex-col">
+      {/* ---- Map area ---- */}
+      <div className="relative min-h-0 flex-1">
+        <svg
+          className="h-full w-full"
+          viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`}
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <defs>
+            {/* Quiet dot grid, one dot per km */}
+            <pattern id="dots" width="1" height="1" patternUnits="userSpaceOnUse">
+              <circle cx="0.5" cy="0.5" r="0.025" fill="#2a3340" />
+            </pattern>
+          </defs>
 
-        <rect x={view.minX} y={view.minY} width={view.w} height={view.h} fill="url(#grid)" />
+          <rect x={view.minX} y={view.minY} width={view.w} height={view.h} fill="url(#dots)" />
 
-        {/* ---- Edges (raaste) ---- */}
-        {map.edges.map(([a, b]) => {
-          const p = byId[a];
-          const q = byId[b];
-          if (!p || !q) return null;
-          const blocked = blockedSet.has(edgeKey(a, b));
-          return (
-            <line
-              key={edgeKey(a, b)}
-              x1={p.x}
-              y1={-p.y}
-              x2={q.x}
-              y2={-q.y}
-              stroke={blocked ? "#ef4444" : "#22d3ee"}
-              strokeOpacity={blocked ? 1 : 0.35}
-              strokeWidth={blocked ? 0.12 : 0.07}
-              strokeDasharray={blocked ? "0.3 0.2" : undefined}
-              filter="url(#glow)"
-            >
-              {blocked && (
-                <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" />
-              )}
-            </line>
-          );
-        })}
+          {/* ---- Roads ---- */}
+          {map.edges.map(([a, b]) => {
+            const p = byId[a];
+            const q = byId[b];
+            if (!p || !q) return null;
+            const blocked = blockedSet.has(edgeKey(a, b));
+            return (
+              <line
+                key={edgeKey(a, b)}
+                x1={p.x}
+                y1={-p.y}
+                x2={q.x}
+                y2={-q.y}
+                stroke={blocked ? COLORS.bad : COLORS.road}
+                strokeWidth={blocked ? 0.09 : 0.06}
+                strokeDasharray={blocked ? "0.25 0.18" : undefined}
+                strokeLinecap="round"
+              />
+            );
+          })}
 
-        {/* ---- Chalte missions ke routes (behta hua dash) ---- */}
-        {routes.map((r) => {
-          const selected = r.droneId === selectedId;
-          return (
-            <polyline
-              key={r.key}
-              points={r.pts.map((p) => `${p.x},${-p.y}`).join(" ")}
-              fill="none"
-              stroke={selected ? "#fde047" : "#22d3ee"}
-              strokeOpacity={selected ? 1 : 0.5}
-              strokeWidth={selected ? 0.16 : 0.1}
-              strokeDasharray="0.3 0.2"
-              filter="url(#glow)"
-            >
-              <animate attributeName="stroke-dashoffset" from="0" to="-0.5" dur="1s" repeatCount="indefinite" />
-            </polyline>
-          );
-        })}
+          {/* ---- Routes of active missions ---- */}
+          {routes.map((r) => {
+            const selected = r.droneId === selectedId;
+            return (
+              <polyline
+                key={r.key}
+                points={r.pts.map((p) => `${p.x},${-p.y}`).join(" ")}
+                fill="none"
+                stroke={selected ? COLORS.warn : COLORS.accent}
+                strokeOpacity={selected ? 0.95 : 0.55}
+                strokeWidth={selected ? 0.13 : 0.09}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            );
+          })}
 
-        {/* ---- Nodes (jagahein) ---- */}
-        {map.nodes.map((n) => {
-          const style = TYPE_STYLE[n.type] || { color: "#94a3b8" };
-          const isDepot = n.type === "depot";
-          const isRestricted = n.type === "restricted";
-          return (
-            <g key={n.id} onMouseEnter={() => setHoverId(n.id)} onMouseLeave={() => setHoverId(null)}>
-              {isRestricted && (
-                <circle cx={n.x} cy={-n.y} r="0.8" fill="#ef4444" fillOpacity="0.12" stroke="#ef4444" strokeWidth="0.05" strokeDasharray="0.2 0.15" />
-              )}
-              {isDepot && (
-                <circle cx={n.x} cy={-n.y} r="0.5" fill="none" stroke={style.color} strokeWidth="0.05">
-                  <animate attributeName="r" values="0.5;1;0.5" dur="2s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.9;0;0.9" dur="2s" repeatCount="indefinite" />
-                </circle>
-              )}
-              <circle cx={n.x} cy={-n.y} r={isDepot ? 0.45 : 0.32} fill={style.color} filter="url(#glow)" />
-              <circle cx={n.x} cy={-n.y} r="0.7" fill="transparent" style={{ cursor: "pointer" }} />
-              <text x={n.x} y={-n.y + 0.95} textAnchor="middle" fontSize="0.42" fill="#cbd5e1">
-                {n.id}
-              </text>
-            </g>
-          );
-        })}
+          {/* ---- Locations ---- */}
+          {map.nodes.map((n) => {
+            const style = NODE_STYLE[n.type] || { color: "#6b7686" };
+            const isDepot = n.type === "depot";
+            const isRestricted = n.type === "restricted";
+            return (
+              <g key={n.id} onMouseEnter={() => setHoverId(n.id)} onMouseLeave={() => setHoverId(null)}>
+                {isRestricted && (
+                  <circle
+                    cx={n.x}
+                    cy={-n.y}
+                    r="0.85"
+                    fill={COLORS.bad}
+                    fillOpacity="0.08"
+                    stroke={COLORS.bad}
+                    strokeOpacity="0.6"
+                    strokeWidth="0.04"
+                    strokeDasharray="0.2 0.15"
+                  />
+                )}
+                {isDepot && (
+                  <circle
+                    cx={n.x}
+                    cy={-n.y}
+                    r="0.7"
+                    fill="none"
+                    stroke={COLORS.accent}
+                    strokeOpacity="0.45"
+                    strokeWidth="0.04"
+                  />
+                )}
+                <circle
+                  cx={n.x}
+                  cy={-n.y}
+                  r={isDepot ? 0.34 : 0.26}
+                  fill={style.color}
+                  stroke={COLORS.canvas}
+                  strokeWidth="0.06"
+                />
+                {/* Larger invisible circle makes hovering easier */}
+                <circle cx={n.x} cy={-n.y} r="0.7" fill="transparent" style={{ cursor: "default" }} />
+                <text
+                  x={n.x}
+                  y={-n.y + 0.82}
+                  textAnchor="middle"
+                  fontSize="0.36"
+                  fill={COLORS.label}
+                >
+                  {n.id}
+                </text>
+              </g>
+            );
+          })}
 
-        {/* ---- Drones (sabse upar) ---- */}
-        {drones.map((d, i) => {
-          const pos = d.current_position;
-          if (!Array.isArray(pos)) return null;
-          const st = STATUS_STYLE[d.status] || { color: "#94a3b8" };
-          const selected = d.drone_id === selectedId;
-          // Depot par sab drones ek hi jagah hote hain, isliye thoda sa side mein hata dete hain
-          const offset = (i - (drones.length - 1) / 2) * 0.3;
-          return (
-            <g
-              key={d.drone_id}
-              onClick={() => onSelectDrone?.(selected ? null : d.drone_id)}
-              style={{
-                transform: `translate(${pos[0] + offset}px, ${-pos[1]}px)`,
-                transition: "transform 1s linear", // 1 second mein smoothly sarakna
-                cursor: "pointer",
-              }}
-            >
-              {selected && (
-                <circle r="0.75" fill="none" stroke={st.color} strokeWidth="0.06" strokeDasharray="0.15 0.12" />
-              )}
-              <circle r="0.36" fill={st.color} filter="url(#glow)" />
-              <circle r="0.15" fill="#060a13" />
-              <text y="-0.62" textAnchor="middle" fontSize="0.4" fontWeight="bold" fill={st.color}>
-                {d.drone_id}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+          {/* ---- Drones (drawn last, so they sit on top) ---- */}
+          {drones.map((d, i) => {
+            const pos = d.current_position;
+            if (!Array.isArray(pos)) return null;
+            const st = STATUS_STYLE[d.status] || { color: "#6b7686" };
+            const selected = d.drone_id === selectedId;
+            // At the depot all drones share one spot, so spread them slightly
+            const offset = (i - (drones.length - 1) / 2) * 0.32;
+            return (
+              <g
+                key={d.drone_id}
+                onClick={() => onSelectDrone?.(selected ? null : d.drone_id)}
+                style={{
+                  transform: `translate(${pos[0] + offset}px, ${-pos[1]}px)`,
+                  transition: "transform 1s linear", // glide smoothly between polls
+                  cursor: "pointer",
+                }}
+              >
+                {selected && (
+                  <circle r="0.62" fill="none" stroke={st.color} strokeWidth="0.05" strokeDasharray="0.14 0.1" />
+                )}
+                <circle r="0.3" fill={st.color} stroke={COLORS.canvas} strokeWidth="0.07" />
+                <circle r="0.11" fill={COLORS.canvas} />
+                <text
+                  y="-0.52"
+                  textAnchor="middle"
+                  fontSize="0.34"
+                  fontWeight="600"
+                  fill={COLORS.ink}
+                >
+                  {d.drone_id}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
 
-      {/* ---- Hover tooltip ---- */}
-      {hovered && (
-        <div className="pointer-events-none absolute right-3 top-3 rounded-xl border border-line bg-space/90 px-3 py-2 text-xs">
-          <p className="font-semibold text-slate-100">{hovered.id}</p>
-          <p className="text-slate-400">{TYPE_STYLE[hovered.type]?.label || hovered.type}</p>
-          <p className="text-slate-500">
-            x: {hovered.x} km, y: {hovered.y} km
-          </p>
-        </div>
-      )}
-
-      {/* ---- Legend ---- */}
-      <div className="absolute bottom-3 left-3 rounded-xl border border-line bg-space/80 px-3 py-2 text-[11px] text-slate-300">
-        {Object.entries(TYPE_STYLE).map(([type, s]) => (
-          <div key={type} className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
-            {s.label}
+        {/* ---- Hover card ---- */}
+        {hovered && (
+          <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-edge bg-raised px-3 py-2 text-xs shadow-lg">
+            <p className="font-semibold text-ink">{hovered.id}</p>
+            <p className="text-mute">{NODE_STYLE[hovered.type]?.label || hovered.type}</p>
+            <p className="text-faint">
+              x {hovered.x} km, y {hovered.y} km
+            </p>
           </div>
+        )}
+      </div>
+
+      {/* ---- Legend strip under the map ---- */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-edge px-4 py-2 text-[11px] text-mute">
+        {Object.entries(NODE_STYLE).map(([type, s]) => (
+          <span key={type} className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
+            {s.label}
+          </span>
         ))}
-        <div className="mt-1 flex items-center gap-2">
-          <span className="h-0.5 w-4 bg-red-500" />
-          Blocked edge
-        </div>
+        <span className="flex items-center gap-1.5">
+          <span className="h-0 w-4 border-t-2 border-dashed border-bad" />
+          Blocked road
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-0.5 w-4 rounded bg-accent/60" />
+          Active route
+        </span>
       </div>
     </div>
   );

@@ -10,11 +10,11 @@ import {
   blockEdge,
 } from "../api";
 
-// Mission in states par pahunch jaye to uska kaam khatam samjho
+// A mission in one of these states is over
 const FINAL_STATES = ["completed", "failed"];
 
-// Simulation khatam hui ya nahi?
-// Backend "status" de to wohi use karo, warna missions dekh kar andaza lagao
+// Is the simulation finished?
+// Use the backend "status" field if it exists, otherwise look at the missions.
 function isFinished(s) {
   if (!s) return false;
   if (s.status) return s.status === "finished";
@@ -28,27 +28,27 @@ function isFinished(s) {
 // phase: none -> initialized -> optimized -> running <-> paused -> finished
 export default function useSimulation() {
   const [simId, setSimId] = useState(null);
-  const [sim, setSim] = useState(null); // backend ka latest snapshot
-  const [optimization, setOptimization] = useState(null); // CSP ka result
+  const [sim, setSim] = useState(null); // latest snapshot from the backend
+  const [optimization, setOptimization] = useState(null); // CSP result
   const [phase, setPhase] = useState("none");
   const [speed, setSpeed] = useState(2); // simulated minutes per real second
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
-  const [blockResult, setBlockResult] = useState(null); // aakhri block ka jawab
-  const [mapVersion, setMapVersion] = useState(0); // badle to map dobara load hota hai
+  const [blockResult, setBlockResult] = useState(null); // response of the last block
+  const [mapVersion, setMapVersion] = useState(0); // changes when the map must reload
 
   const notify = useCallback((type, text) => {
     setMessage({ type, text, id: Date.now() });
   }, []);
 
-  // Message 4 second baad khud hat jaye
+  // Hide the message after 4 seconds
   useEffect(() => {
     if (!message) return;
     const t = setTimeout(() => setMessage(null), 4000);
     return () => clearTimeout(t);
   }, [message]);
 
-  // Har button ka kaam isi se guzarta hai: busy flag + error ka message
+  // Every button action goes through here: busy flag + error message
   const run = useCallback(
     async (fn, okText) => {
       setBusy(true);
@@ -84,7 +84,7 @@ export default function useSimulation() {
       } catch {
         setSim({ current_time: res.current_time ?? 0, running: false });
       }
-    }, "Naya simulation ban gaya");
+    }, "New simulation created");
 
   const optimize = () =>
     run(async () => {
@@ -92,28 +92,28 @@ export default function useSimulation() {
       setOptimization(res);
       setPhase("optimized");
       await refresh(simId);
-    }, "Optimization poora hua");
+    }, "Optimization complete");
 
   const start = () =>
     run(async () => {
       await startSimulation(simId, speed);
       setPhase("running");
       await refresh(simId);
-    }, "Simulation shuru");
+    }, "Simulation started");
 
   const pause = () =>
     run(async () => {
       await pauseSimulation(simId);
       setPhase("paused");
       await refresh(simId);
-    }, "Pause ho gaya");
+    }, "Simulation paused");
 
   const reset = () =>
     run(async () => {
       await resetSimulation(simId);
       setPhase("optimized");
       await refresh(simId);
-    }, "Reset ho gaya");
+    }, "Simulation reset");
 
   const step = (minutes) =>
     run(async () => {
@@ -122,20 +122,20 @@ export default function useSimulation() {
       setPhase(isFinished(s) ? "finished" : "paused");
     });
 
-  // Raaste par tala lagao
+  // Block a road
   const block = (from, to) =>
     run(async () => {
       const res = await blockEdge(simId, from, to);
       setBlockResult(res);
-      setMapVersion((v) => v + 1); // map dobara load ho, taake edge laal ho jaye
+      setMapVersion((v) => v + 1); // reload the map so the edge turns red
       try {
         await refresh(simId);
       } catch {
-        /* agar refresh na ho to koi baat nahi */
+        /* ignore, the next poll will refresh the state */
       }
-    }, `Edge ${from} - ${to} block ho gayi`);
+    }, `Road ${from} - ${to} blocked`);
 
-  // ---- Live polling: running ke dauran har 1 second backend se poocho ----
+  // ---- Live polling: while running, ask the backend every second ----
   useEffect(() => {
     if (phase !== "running" || !simId) return;
     let cancelled = false;
@@ -153,7 +153,7 @@ export default function useSimulation() {
     };
 
     const timer = setInterval(tick, 1000);
-    // Cleanup: phase badle ya page band ho to timer ruk jaye
+    // Cleanup: stop the timer when the phase changes or the page closes
     return () => {
       cancelled = true;
       clearInterval(timer);
