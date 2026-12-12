@@ -43,7 +43,7 @@ function formatClock(t) {
 
 export default function ControlBar({ simulation }) {
   const {
-    sim, phase, speed, setSpeed, busy, message,
+    sim, phase, speed, setSpeed, busy,
     initialize, optimize, start, pause, reset, step, runDemo,
   } = simulation;
 
@@ -113,19 +113,6 @@ export default function ControlBar({ simulation }) {
           </select>
         </div>
       </div>
-
-      {/* ---- Success / error message ---- */}
-      {message && (
-        <p
-          className={`mt-2 rounded-lg px-3 py-1.5 text-xs ${
-            message.type === "error"
-              ? "border border-bad/30 bg-bad/10 text-bad"
-              : "border border-ok/30 bg-ok/10 text-ok"
-          }`}
-        >
-          {message.text}
-        </p>
-      )}
     </div>
   );
 }

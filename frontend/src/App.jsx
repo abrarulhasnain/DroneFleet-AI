@@ -13,6 +13,7 @@ import BlockEdgePanel from "./components/BlockEdgePanel";
 import AnalyticsPage from "./components/AnalyticsPage";
 import TimelinePage from "./components/TimelinePage";
 import HowItWorks from "./components/HowItWorks";
+import Toast from "./components/Toast";
 import useSimulation from "./hooks/useSimulation";
 
 // Card used for every column. "flush" removes the padding (the map needs the full area).
@@ -193,6 +194,9 @@ export default function App() {
           <HowItWorks />
         </main>
       )}
+
+      {/* ---- Notifications (bottom-right corner) ---- */}
+      <Toast message={simulation.message} />
     </div>
   );
 }
