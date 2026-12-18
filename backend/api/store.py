@@ -31,6 +31,7 @@ class SimulationSession:
     simulator: Simulator | None = None
     running: bool = False
     speed: float = 2.0  # simulated minutes per real second
+    route_algorithm: str = "astar"  # routing algorithm used for planning/replanning
     task: asyncio.Task | None = None
 
 

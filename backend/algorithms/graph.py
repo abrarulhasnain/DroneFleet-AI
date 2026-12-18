@@ -1,11 +1,11 @@
 """Shared map graph builder and route result structure."""
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
 class RouteResult:
-    """Standard return object for routing algorithms (UCS and A*)."""
+    """Standard return object for routing algorithms (UCS, A*, BFS, DFS, IDDFS)."""
 
     found: bool
     route: list[str]
@@ -13,6 +13,7 @@ class RouteResult:
     expanded_nodes: int
     execution_time_ms: float
     failure_reason: str | None = None
+    explored_order: list[str] = field(default_factory=list)
 
 
 def euclidean_distance(nodes: dict, node_a: str, node_b: str) -> float:

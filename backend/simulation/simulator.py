@@ -2,9 +2,9 @@
 from copy import deepcopy
 from dataclasses import dataclass
 
-from algorithms.astar import astar
 from algorithms.csp import Assignment, CSPResult
 from algorithms.graph import euclidean_distance
+from algorithms.registry import get_route_algorithm
 from simulation.battery import BatteryConfig, charging_minutes, leg_energy, travel_minutes
 from simulation.drone import Drone, DroneStatus
 from simulation.mission import Mission, MissionState
@@ -60,12 +60,15 @@ class Simulator:
         orders: list[Order],
         csp_result: CSPResult,
         config: BatteryConfig | None = None,
+        route_algorithm: str = "astar",
     ) -> None:
         self._initial_map = deepcopy(map_data)
         self._initial_drones = [d.model_copy(deep=True) for d in drones]
         self._initial_orders = [o.model_copy(deep=True) for o in orders]
         self._csp_result = deepcopy(csp_result)
         self.config = config or BatteryConfig()
+        self.route_algorithm = route_algorithm
+        self._route_fn = get_route_algorithm(route_algorithm)
 
         self.map_data: dict = {}
         self.drones: dict[str, Drone] = {}
@@ -401,7 +404,7 @@ class Simulator:
         )
 
         next_node, prefix, _, _ = self._replan_from_node(leg)
-        home_res = astar(self.map_data, next_node, "DEPOT")
+        home_res = self._route_fn(self.map_data, next_node, "DEPOT")
         if home_res.found:
             ret_route = (prefix + home_res.route[1:]) if prefix else list(home_res.route)
             if len(ret_route) == 1:
@@ -456,7 +459,7 @@ class Simulator:
                 # Empty return after a failed mission.
                 if _route_uses_edge(leg.route[leg.seg_idx :], blocked_key):
                     next_node, prefix, _, _ = self._replan_from_node(leg)
-                    home_res = astar(self.map_data, next_node, "DEPOT")
+                    home_res = self._route_fn(self.map_data, next_node, "DEPOT")
                     if home_res.found:
                         new_ret = (
                             prefix + home_res.route[1:]
@@ -488,7 +491,7 @@ class Simulator:
 
                 next_node, prefix, _, rem_edge_energy = self._replan_from_node(leg)
                 out_res = (
-                    astar(self.map_data, next_node, order.destination)
+                    self._route_fn(self.map_data, next_node, order.destination)
                     if out_affected
                     else None
                 )
@@ -515,7 +518,7 @@ class Simulator:
                         out_tail_cost -= leg.seg_progress_km
 
                 ret_res = (
-                    astar(self.map_data, order.destination, "DEPOT")
+                    self._route_fn(self.map_data, order.destination, "DEPOT")
                     if ret_affected
                     else None
                 )
@@ -564,7 +567,7 @@ class Simulator:
                 if not _route_uses_edge(leg.route[leg.seg_idx :], blocked_key):
                     continue
                 next_node, prefix, _, rem_edge_energy = self._replan_from_node(leg)
-                ret_res = astar(self.map_data, next_node, "DEPOT")
+                ret_res = self._route_fn(self.map_data, next_node, "DEPOT")
                 if not ret_res.found:
                     reason = "no return route to DEPOT after edge block"
                     rt.mission.move_to(MissionState.FAILED, reason=reason)
@@ -628,8 +631,8 @@ class Simulator:
                     continue
 
                 order = self.orders[rt.mission.order_id]
-                out_res = astar(self.map_data, "DEPOT", order.destination)
-                ret_res = astar(self.map_data, order.destination, "DEPOT")
+                out_res = self._route_fn(self.map_data, "DEPOT", order.destination)
+                ret_res = self._route_fn(self.map_data, order.destination, "DEPOT")
                 if not out_res.found or not ret_res.found:
                     reason = f"no route to {order.destination} after edge block"
                     rt.mission.move_to(MissionState.FAILED, reason=reason)

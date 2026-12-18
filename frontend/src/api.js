@@ -47,10 +47,11 @@ export const getSimulationAnalytics = (id) =>
 
 // ---- Actions ----
 export const initializeSimulation = () => post("/api/simulation/initialize");
-export const runOptimization = (id, maxNodes) =>
+export const runOptimization = (id, maxNodes, routeAlgorithm) =>
   post("/api/optimization/run", {
     simulation_id: id,
     ...(maxNodes ? { max_nodes: maxNodes } : {}),
+    ...(routeAlgorithm ? { route_algorithm: routeAlgorithm } : {}),
   });
 export const startSimulation = (id, speed) =>
   post("/api/simulation/start", { simulation_id: id, ...(speed ? { speed } : {}) });
@@ -62,3 +63,27 @@ export const stepSimulation = (id, minutes) =>
   post("/api/simulation/step", { simulation_id: id, minutes });
 export const blockEdge = (id, from, to) =>
   post("/api/map/block", { simulation_id: id, from, to });
+
+// ---- AI Lab ----
+export const compareSearch = (start, goal) =>
+  request(
+    `/api/ai/search/compare?start=${encodeURIComponent(start)}&goal=${encodeURIComponent(goal)}`
+  );
+
+export const runHillClimb = (params = {}) => post("/api/ai/hillclimb", params);
+
+export const runGenetic = (params = {}) => post("/api/ai/genetic", params);
+
+export const compareOptimizers = (params = {}) => {
+  const qs = new URLSearchParams();
+  if (params.population_size != null) qs.set("population_size", params.population_size);
+  if (params.generations != null) qs.set("generations", params.generations);
+  if (params.mutation_rate != null) qs.set("mutation_rate", params.mutation_rate);
+  if (params.seed != null) qs.set("seed", params.seed);
+  const query = qs.toString();
+  return request(`/api/ai/optimizers/compare${query ? `?${query}` : ""}`);
+};
+
+export const getExpertAdvise = () => request("/api/ai/expert/advise");
+
+export const getExpertKnowledgeBase = () => request("/api/ai/expert/knowledge-base");

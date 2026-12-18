@@ -2,16 +2,20 @@ import { useEffect, useState } from "react";
 import {
   Plane, Map as MapIcon, Package, Activity,
   LayoutDashboard, BarChart3, BookOpen, CalendarClock,
+  Scale, Brain,
 } from "lucide-react";
 import { getMap, getDrones, getOrders } from "./api";
 import MapView from "./components/MapView";
 import ControlBar from "./components/ControlBar";
+import AlgorithmBar from "./components/AlgorithmBar";
 import KpiStrip from "./components/KpiStrip";
 import DronePanel from "./components/DronePanel";
 import RightPanel from "./components/RightPanel";
 import BlockEdgePanel from "./components/BlockEdgePanel";
 import AnalyticsPage from "./components/AnalyticsPage";
 import TimelinePage from "./components/TimelinePage";
+import OptimizerComparePage from "./components/OptimizerComparePage";
+import ExpertSystemPage from "./components/ExpertSystemPage";
 import HowItWorks from "./components/HowItWorks";
 import Toast from "./components/Toast";
 import useSimulation from "./hooks/useSimulation";
@@ -60,7 +64,8 @@ export default function App() {
   const [initialDrones, setInitialDrones] = useState([]);
   const [initialOrders, setInitialOrders] = useState([]);
   const [selectedId, setSelectedId] = useState(null); // selected drone
-  const [page, setPage] = useState("dashboard"); // "dashboard" | "schedule" | "analytics" | "how"
+  const [searchOverlay, setSearchOverlay] = useState(null); // animated search overlay
+  const [page, setPage] = useState("dashboard"); // "dashboard" | "schedule" | "analytics" | "optimizers" | "expert" | "how"
 
   // The simulation brain (state, buttons, polling)
   const simulation = useSimulation();
@@ -112,6 +117,8 @@ export default function App() {
           <TabButton active={page === "dashboard"} icon={LayoutDashboard} label="Dashboard" onClick={() => setPage("dashboard")} />
           <TabButton active={page === "schedule"} icon={CalendarClock} label="Schedule" onClick={() => setPage("schedule")} />
           <TabButton active={page === "analytics"} icon={BarChart3} label="Analytics" onClick={() => setPage("analytics")} />
+          <TabButton active={page === "optimizers"} icon={Scale} label="Optimizer Compare" onClick={() => setPage("optimizers")} />
+          <TabButton active={page === "expert"} icon={Brain} label="Expert System" onClick={() => setPage("expert")} />
           <TabButton active={page === "how"} icon={BookOpen} label="How it works" onClick={() => setPage("how")} />
         </div>
 
@@ -132,14 +139,23 @@ export default function App() {
       {/* ---- Control bar is shown on every page ---- */}
       <ControlBar simulation={simulation} />
 
-      {/* ---- KPI strip (dashboard only) ---- */}
+      {/* ---- KPI strip + Route Search bar (dashboard only) ---- */}
       {page === "dashboard" && (
-        <KpiStrip
-          drones={drones}
-          orders={orders}
-          sim={simulation.sim}
-          optimization={simulation.optimization}
-        />
+        <>
+          <KpiStrip
+            drones={drones}
+            orders={orders}
+            sim={simulation.sim}
+            optimization={simulation.optimization}
+          />
+          <AlgorithmBar
+            mapData={mapData}
+            algorithm={simulation.routeAlgorithm}
+            busy={simulation.busy}
+            onChangeAlgorithm={simulation.changeRouteAlgorithm}
+            onOverlayChange={setSearchOverlay}
+          />
+        </>
       )}
 
       {page === "dashboard" && (
@@ -155,6 +171,7 @@ export default function App() {
               missions={missions}
               selectedId={selectedId}
               onSelectDrone={setSelectedId}
+              searchOverlay={searchOverlay}
             />
           </Panel>
 
@@ -186,6 +203,18 @@ export default function App() {
       {page === "analytics" && (
         <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
           <AnalyticsPage simId={simulation.simId} phase={simulation.phase} />
+        </main>
+      )}
+
+      {page === "optimizers" && (
+        <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
+          <OptimizerComparePage />
+        </main>
+      )}
+
+      {page === "expert" && (
+        <main className="min-h-0 flex-1 overflow-auto rounded-xl border border-edge bg-surface p-4">
+          <ExpertSystemPage />
         </main>
       )}
 

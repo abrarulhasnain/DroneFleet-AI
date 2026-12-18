@@ -1,8 +1,8 @@
 """CSP formulation (variables, domains, constraints) for drone delivery scheduling."""
 from dataclasses import asdict, dataclass
 
-from algorithms.astar import astar
 from algorithms.graph import RouteResult
+from algorithms.registry import get_route_algorithm
 from simulation.battery import BatteryConfig, charging_minutes, travel_minutes
 from simulation.drone import Drone, DroneStatus
 from simulation.feasibility import check_feasibility
@@ -65,16 +65,22 @@ def compute_order_routes(
     map_data: dict,
     orders: list[Order],
     extra_blocked_edges: list[list[str]] | list[tuple[str, str]] | None = None,
+    route_algorithm: str = "astar",
 ) -> dict[str, tuple[RouteResult, RouteResult]]:
-    """Compute outbound and return A* routes once per unique order destination."""
+    """Compute outbound and return routes once per unique order destination.
+
+    ``route_algorithm`` selects the routing function (bfs, dfs, iddfs, ucs, astar).
+    Defaults to A* so existing behaviour is unchanged.
+    """
+    route_fn = get_route_algorithm(route_algorithm)
     routes_by_dest: dict[str, tuple[RouteResult, RouteResult]] = {}
     for order in orders:
         dest = order.destination
         if dest not in routes_by_dest:
-            outbound = astar(
+            outbound = route_fn(
                 map_data, "DEPOT", dest, extra_blocked_edges=extra_blocked_edges
             )
-            returning = astar(
+            returning = route_fn(
                 map_data, dest, "DEPOT", extra_blocked_edges=extra_blocked_edges
             )
             routes_by_dest[dest] = (outbound, returning)
@@ -240,11 +246,15 @@ def build_csp_problem(
     start_time: float = 0.0,
     config: BatteryConfig | None = None,
     extra_blocked_edges: list[list[str]] | list[tuple[str, str]] | None = None,
+    route_algorithm: str = "astar",
 ) -> dict:
     """Build CSP variables, domains, and precomputed route data."""
     cfg = config or BatteryConfig()
     routes_by_dest = compute_order_routes(
-        map_data, orders, extra_blocked_edges=extra_blocked_edges
+        map_data,
+        orders,
+        extra_blocked_edges=extra_blocked_edges,
+        route_algorithm=route_algorithm,
     )
 
     eligible_drones = sorted(

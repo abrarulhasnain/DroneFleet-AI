@@ -1,7 +1,8 @@
 """Optimization API router."""
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, HTTPException
 
 from algorithms.backtracking import solve_csp
+from algorithms.registry import get_route_algorithm
 from api.schemas import OptimizationResultOut, OptimizationRunRequest
 from api.store import build_missions_with_routes, store
 from database.database import safe_db_call, save_optimization_run
@@ -14,7 +15,16 @@ router = APIRouter(prefix="/api", tags=["optimization"])
 async def run_optimization(
     body: OptimizationRunRequest = Body(default_factory=OptimizationRunRequest),
 ):
-    """Run CSP + Backtracking + A* on the target simulation and initialize its Simulator."""
+    """Run CSP + Backtracking (+ chosen route algorithm) on the target simulation and initialize its Simulator.
+
+    ``route_algorithm`` (default ``astar``) is stored on the session and used for
+    both the initial planning and any live replanning during this session.
+    """
+    try:
+        route_fn = get_route_algorithm(body.route_algorithm)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     async with store.lock:
         session = store.get_session(body.simulation_id)
         old_task = store.detach_session_task(session)
@@ -22,6 +32,7 @@ async def run_optimization(
 
     async with store.lock:
         session = store.get_session(body.simulation_id)
+        session.route_algorithm = body.route_algorithm
         extra_blocked = session.pre_blocked_edges or None
         csp_result = solve_csp(
             session.map_data,
@@ -29,10 +40,17 @@ async def run_optimization(
             session.orders,
             max_nodes=body.max_nodes,
             extra_blocked_edges=extra_blocked,
+            route_algorithm=session.route_algorithm,
         )
 
         # Keep simulator's map consistent with any pre-optimization blocked edges.
-        sim = Simulator(session.map_data, session.drones, session.orders, csp_result)
+        sim = Simulator(
+            session.map_data,
+            session.drones,
+            session.orders,
+            csp_result,
+            route_algorithm=session.route_algorithm,
+        )
         for edge in session.pre_blocked_edges:
             key = tuple(sorted((edge[0], edge[1])))
             if not any(
@@ -55,4 +73,7 @@ async def run_optimization(
             sim.orders,
         )
 
-        return csp_result.to_dict() | {"simulation_id": session.simulation_id}
+        return csp_result.to_dict() | {
+            "simulation_id": session.simulation_id,
+            "route_algorithm": session.route_algorithm,
+        }

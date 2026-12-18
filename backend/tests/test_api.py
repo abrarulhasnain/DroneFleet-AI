@@ -263,3 +263,69 @@ def test_analytics_honesty_before_step_after_completion_and_after_reset():
         assert after_reset["actual_distance_km"] == 0.0
         assert after_reset["actual_energy_pct"] == 0.0
         assert after_reset["average_delivery_time"] is None
+
+
+def test_optimization_run_route_algorithm_default_is_astar():
+    with TestClient(app) as client:
+        init_res = client.post("/api/simulation/initialize")
+        sim_id = init_res.json()["simulation_id"]
+        opt_res = client.post("/api/optimization/run", json={"simulation_id": sim_id})
+        assert opt_res.status_code == 200
+        opt = opt_res.json()
+        assert opt["route_algorithm"] == "astar"
+        assert opt["algorithm"] == "CSP + Backtracking + A*"
+        assert len(opt["assignments"]) == 13
+
+
+@pytest.mark.parametrize("algo", ["bfs", "dfs", "iddfs", "ucs", "astar"])
+def test_optimization_run_each_route_algorithm(algo):
+    with TestClient(app) as client:
+        init_res = client.post("/api/simulation/initialize")
+        sim_id = init_res.json()["simulation_id"]
+        opt_res = client.post(
+            "/api/optimization/run",
+            json={"simulation_id": sim_id, "route_algorithm": algo},
+        )
+        assert opt_res.status_code == 200, opt_res.text
+        opt = opt_res.json()
+        assert opt["route_algorithm"] == algo
+
+
+def test_optimization_run_unknown_route_algorithm():
+    with TestClient(app) as client:
+        init_res = client.post("/api/simulation/initialize")
+        sim_id = init_res.json()["simulation_id"]
+        res = client.post(
+            "/api/optimization/run",
+            json={"simulation_id": sim_id, "route_algorithm": "not-a-real-algo"},
+        )
+        assert res.status_code in (400, 422)
+        assert res.json().get("detail")
+
+
+def test_ai_search_compare_returns_five_algorithms_with_explored_order():
+    with TestClient(app) as client:
+        res = client.get("/api/ai/search/compare", params={"start": "DEPOT", "goal": "HOSP_1"})
+        assert res.status_code == 200, res.text
+        data = res.json()
+        assert data["start"] == "DEPOT"
+        assert data["goal"] == "HOSP_1"
+        results = data["results"]
+        assert len(results) == 5
+        algos = {item["algorithm"] for item in results}
+        assert algos == {"astar", "bfs", "dfs", "iddfs", "ucs"}
+        for item in results:
+            assert item["found"] is True
+            assert isinstance(item["explored_order"], list)
+            assert len(item["explored_order"]) >= 1
+            assert isinstance(item["route"], list)
+            assert item["hops"] == len(item["route"]) - 1
+
+
+def test_ai_search_compare_unknown_node_returns_400():
+    with TestClient(app) as client:
+        res = client.get("/api/ai/search/compare", params={"start": "Base", "goal": "NO_SUCH_NODE"})
+        assert res.status_code == 400
+        assert res.json().get("detail")
+
+

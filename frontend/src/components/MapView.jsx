@@ -25,7 +25,7 @@ function normalizeMap(raw) {
 // A-B and B-A are the same road
 const edgeKey = (a, b) => [a, b].sort().join("|");
 
-export default function MapView({ mapData, drones = [], missions = [], selectedId, onSelectDrone }) {
+export default function MapView({ mapData, drones = [], missions = [], selectedId, onSelectDrone, searchOverlay = null }) {
   const [hoverId, setHoverId] = useState(null);
 
   const map = useMemo(() => (mapData ? normalizeMap(mapData) : null), [mapData]);
@@ -117,13 +117,43 @@ export default function MapView({ mapData, drones = [], missions = [], selectedI
             );
           })}
 
+          {/* ---- Search exploration overlay (when "Show search" is active) ---- */}
+          {searchOverlay && searchOverlay.finalPath?.length > 1 && (
+            <polyline
+              points={searchOverlay.finalPath
+                .map((id) => byId[id])
+                .filter(Boolean)
+                .map((p) => `${p.x},${-p.y}`)
+                .join(" ")}
+              fill="none"
+              stroke={COLORS.ok}
+              strokeOpacity="0.9"
+              strokeWidth="0.16"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
           {/* ---- Locations ---- */}
           {map.nodes.map((n) => {
             const style = NODE_STYLE[n.type] || { color: "#6b7686" };
             const isDepot = n.type === "depot";
             const isRestricted = n.type === "restricted";
+            const isExplored = searchOverlay?.exploredNodes?.includes(n.id);
+            const isActiveSearch = searchOverlay?.activeNode === n.id;
             return (
               <g key={n.id} onMouseEnter={() => setHoverId(n.id)} onMouseLeave={() => setHoverId(null)}>
+                {(isExplored || isActiveSearch) && (
+                  <circle
+                    cx={n.x}
+                    cy={-n.y}
+                    r={isActiveSearch ? 0.68 : 0.52}
+                    fill={isActiveSearch ? COLORS.warn : COLORS.accent}
+                    fillOpacity={isActiveSearch ? 0.35 : 0.2}
+                    stroke={isActiveSearch ? COLORS.warn : COLORS.accent}
+                    strokeWidth="0.06"
+                  />
+                )}
                 {isRestricted && (
                   <circle
                     cx={n.x}

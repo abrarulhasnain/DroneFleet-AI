@@ -1,10 +1,20 @@
 """Pydantic request and response schemas for the DroneFleet AI API."""
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from algorithms.registry import get_route_algorithm
 
 
 class OptimizationRunRequest(BaseModel):
     simulation_id: str | None = None
     max_nodes: int = Field(default=50000, gt=0)
+    route_algorithm: str = Field(default="astar")
+
+    @field_validator("route_algorithm")
+    @classmethod
+    def _validate_route_algorithm(cls, v: str) -> str:
+        """Ensure the requested routing algorithm is known (422 otherwise)."""
+        get_route_algorithm(v)  # raises a clear ValueError for unknown names
+        return v
 
 
 class SimulationControlRequest(BaseModel):
@@ -77,6 +87,7 @@ class OptimizationResultOut(BaseModel):
     execution_time_ms: float
     expanded_nodes: int
     search_completed: bool
+    route_algorithm: str = "astar"
 
 
 class AnalyticsOut(BaseModel):

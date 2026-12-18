@@ -23,6 +23,8 @@ def ucs(
     validate_node_id(nodes, goal)
 
     graph = build_graph(map_data, extra_blocked_edges=extra_blocked_edges)
+    expanded_nodes = 0
+    explored_order: list[str] = []
 
     if start not in graph:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -33,6 +35,7 @@ def ucs(
             expanded_nodes=0,
             execution_time_ms=elapsed_ms,
             failure_reason=f"start node {start} is restricted",
+            explored_order=explored_order,
         )
 
     if goal not in graph:
@@ -44,6 +47,7 @@ def ucs(
             expanded_nodes=0,
             execution_time_ms=elapsed_ms,
             failure_reason=f"goal node {goal} is restricted",
+            explored_order=explored_order,
         )
 
     if start == goal:
@@ -54,6 +58,7 @@ def ucs(
             cost=0.0,
             expanded_nodes=0,
             execution_time_ms=elapsed_ms,
+            explored_order=explored_order,
         )
 
     # Heap items: (g_cost, node_id) for deterministic tie-breaking.
@@ -72,6 +77,7 @@ def ucs(
 
         visited.add(node)
         expanded_nodes += 1
+        explored_order.append(node)
 
         if node == goal:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -81,6 +87,7 @@ def ucs(
                 cost=g_cost,
                 expanded_nodes=expanded_nodes,
                 execution_time_ms=elapsed_ms,
+                explored_order=explored_order,
             )
 
         for neighbor, edge_cost in graph[node]:
@@ -100,4 +107,5 @@ def ucs(
         expanded_nodes=expanded_nodes,
         execution_time_ms=elapsed_ms,
         failure_reason=f"no valid route from {start} to {goal}",
+        explored_order=explored_order,
     )

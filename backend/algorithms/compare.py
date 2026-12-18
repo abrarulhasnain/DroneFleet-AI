@@ -17,7 +17,11 @@ import statistics
 import time
 
 from algorithms.astar import astar
+from algorithms.bfs import bfs
+from algorithms.dfs import dfs
+from algorithms.iddfs import iddfs, MAX_DEPTH
 from algorithms.backtracking import solve_csp
+from algorithms.graph import RouteResult
 from algorithms.ucs import ucs
 from simulation.loader import NON_DELIVERY_NODE_TYPES, load_all, load_map
 
@@ -38,7 +42,25 @@ class PairBenchmark:
     astar_expanded: int
     ucs_median_ms: float
     astar_median_ms: float
+    ucs_hops: int
+    astar_hops: int
     route_str: str
+    # Uninformed search results (BFS / DFS / IDDFS) on the same pair.
+    bfs_found: bool
+    bfs_cost: float
+    bfs_hops: int
+    bfs_expanded: int
+    bfs_median_ms: float
+    dfs_found: bool
+    dfs_cost: float
+    dfs_hops: int
+    dfs_expanded: int
+    dfs_median_ms: float
+    iddfs_found: bool
+    iddfs_cost: float
+    iddfs_hops: int
+    iddfs_expanded: int
+    iddfs_median_ms: float
 
 
 def _time_median_ms(fn, *args, repeats: int = REPEATS, **kwargs) -> float:
@@ -58,9 +80,17 @@ def benchmark_pair(
     extra_blocked_edges: list[list[str]] | None = None,
     repeats: int = REPEATS,
 ) -> PairBenchmark:
-    """Run UCS and A* on (start, goal), assert equal cost if reachable, and time both."""
+    """Run UCS, A*, BFS, DFS and IDDFS on (start, goal), time each, and report all results.
+
+    UCS and A* are cost-optimal so their costs must agree when reachable.
+    BFS, DFS and IDDFS are not cost-optimal; they are reported for comparison
+    only (BFS gives fewest hops, DFS/IDDFS may give longer routes).
+    """
     ucs_res = ucs(map_data, start, goal, extra_blocked_edges=extra_blocked_edges)
     astar_res = astar(map_data, start, goal, extra_blocked_edges=extra_blocked_edges)
+    bfs_res = bfs(map_data, start, goal, extra_blocked_edges=extra_blocked_edges)
+    dfs_res = dfs(map_data, start, goal, extra_blocked_edges=extra_blocked_edges)
+    iddfs_res = iddfs(map_data, start, goal, extra_blocked_edges=extra_blocked_edges)
 
     assert ucs_res.found == astar_res.found, (
         f"Reachability mismatch for {start} -> {goal}: "
@@ -78,12 +108,24 @@ def benchmark_pair(
     astar_median_ms = _time_median_ms(
         astar, map_data, start, goal, repeats=repeats, extra_blocked_edges=extra_blocked_edges
     )
+    bfs_median_ms = _time_median_ms(
+        bfs, map_data, start, goal, repeats=repeats, extra_blocked_edges=extra_blocked_edges
+    )
+    dfs_median_ms = _time_median_ms(
+        dfs, map_data, start, goal, repeats=repeats, extra_blocked_edges=extra_blocked_edges
+    )
+    iddfs_median_ms = _time_median_ms(
+        iddfs, map_data, start, goal, repeats=repeats, extra_blocked_edges=extra_blocked_edges
+    )
 
     route_str = (
         " -> ".join(astar_res.route)
         if astar_res.found
         else str(astar_res.failure_reason)
     )
+
+    def _hops(res: RouteResult) -> int:
+        return len(res.route) - 1 if res.found else 0
 
     return PairBenchmark(
         label=label or f"{start} -> {goal}",
@@ -96,7 +138,24 @@ def benchmark_pair(
         astar_expanded=astar_res.expanded_nodes,
         ucs_median_ms=ucs_median_ms,
         astar_median_ms=astar_median_ms,
+        ucs_hops=_hops(ucs_res),
+        astar_hops=_hops(astar_res),
         route_str=route_str,
+        bfs_found=bfs_res.found,
+        bfs_cost=bfs_res.cost,
+        bfs_hops=_hops(bfs_res),
+        bfs_expanded=bfs_res.expanded_nodes,
+        bfs_median_ms=bfs_median_ms,
+        dfs_found=dfs_res.found,
+        dfs_cost=dfs_res.cost,
+        dfs_hops=_hops(dfs_res),
+        dfs_expanded=dfs_res.expanded_nodes,
+        dfs_median_ms=dfs_median_ms,
+        iddfs_found=iddfs_res.found,
+        iddfs_cost=iddfs_res.cost,
+        iddfs_hops=_hops(iddfs_res),
+        iddfs_expanded=iddfs_res.expanded_nodes,
+        iddfs_median_ms=iddfs_median_ms,
     )
 
 
@@ -276,7 +335,79 @@ def build_report() -> tuple[str, str]:
         f"Search completed: {csp_res.search_completed}"
     )
     con.append("")
-    con.append("5. Honest Reading (computed from results)")
+    con.append("5. All Five Algorithms: Cost, Hops, Expanded Nodes, Runtime")
+    con.append("")
+
+    def _mean(xs: list[float]) -> float:
+        return statistics.mean(xs) if xs else 0.0
+
+    t_header = (
+        f"{'Algorithm':<16} {'Found pairs':>12} {'Avg cost':>10} {'Avg hops':>9} "
+        f"{'Avg expanded':>13} {'Mean ms':>9} {'Optimal':>9} {'Complete':>10}"
+    )
+    con.append(t_header)
+    con.append("-" * len(t_header))
+
+    reachable = pair_reach
+    all_pairs = pair_rows
+
+    def summarize(
+        name: str,
+        found_rows: list[PairBenchmark],
+        costs: list[float],
+        hops: list[int],
+        expanded_list: list[int],
+        median_list: list[float],
+        optimal: str,
+        complete: str,
+    ) -> None:
+        con.append(
+            f"{name:<16} {len(found_rows):>12} "
+            f"{_mean(costs):>10.3f} {_mean(hops):>9.1f} "
+            f"{_mean(expanded_list):>13.1f} {_mean(median_list):>9.4f} "
+            f"{optimal:>9} {complete:>10}"
+        )
+
+    summarize(
+        "UCS", reachable,
+        [r.ucs_cost for r in reachable], [r.ucs_hops for r in reachable],
+        [r.ucs_expanded for r in all_pairs], [r.ucs_median_ms for r in all_pairs],
+        "Yes", "Yes",
+    )
+    summarize(
+        "A\\*", reachable,
+        [r.astar_cost for r in reachable], [r.astar_hops for r in reachable],
+        [r.astar_expanded for r in all_pairs], [r.astar_median_ms for r in all_pairs],
+        "Yes", "Yes",
+    )
+    summarize(
+        "BFS", [r for r in reachable if r.bfs_found],
+        [r.bfs_cost for r in reachable if r.bfs_found], [r.bfs_hops for r in reachable if r.bfs_found],
+        [r.bfs_expanded for r in all_pairs], [r.bfs_median_ms for r in all_pairs],
+        "No", "Yes",
+    )
+    summarize(
+        "DFS", [r for r in reachable if r.dfs_found],
+        [r.dfs_cost for r in reachable if r.dfs_found], [r.dfs_hops for r in reachable if r.dfs_found],
+        [r.dfs_expanded for r in all_pairs], [r.dfs_median_ms for r in all_pairs],
+        "No", "Yes",
+    )
+    summarize(
+        "IDDFS", [r for r in reachable if r.iddfs_found],
+        [r.iddfs_cost for r in reachable if r.iddfs_found],
+        [r.iddfs_hops for r in reachable if r.iddfs_found],
+        [r.iddfs_expanded for r in all_pairs], [r.iddfs_median_ms for r in all_pairs],
+        "No", f"Yes (<= {MAX_DEPTH})",
+    )
+    con.append("")
+    con.append("Notes on optimality and completeness:")
+    con.append("- UCS: cost-optimal (expands by lowest accumulated cost) and complete on finite graphs.")
+    con.append("- A\\*: cost-optimal with an admissible, consistent heuristic; complete on finite graphs.")
+    con.append("- BFS: not cost-optimal, but finds the fewest hops; complete on finite graphs.")
+    con.append("- DFS: not cost-optimal; complete on finite graphs (visited set prevents cycles).")
+    con.append("- IDDFS: not cost-optimal; complete up to MAX_DEPTH; re-expands nodes across depth limits.")
+    con.append("")
+    con.append("6. Honest Reading (computed from results)")
     honest_lines = [
         f"- Cost optimality: A* and UCS produced identical path costs on all {len(all_reach)} reachable searches (max absolute difference = {max_cost_diff:.1e} km).",
         f"- DEPOT -> delivery nodes ({len(depot_rows)} total: {len(depot_reach)} reachable, {len(depot_unreach)} unreachable): A* expanded fewer nodes than UCS on {depot_fewer} targets, equal nodes on {depot_equal} targets, and more nodes on {depot_more} targets (reachable-only: {depot_reach_fewer} fewer, {depot_reach_equal} equal, {depot_reach_more} more).",
@@ -363,7 +494,65 @@ def build_report() -> tuple[str, str]:
     md.append(f"| Execution time (ms) | `{csp_res.execution_time_ms:.3f}` |")
     md.append(f"| Search completed | `{csp_res.search_completed}` |")
     md.append("")
-    md.append("## 5. Honest Reading")
+    md.append("## 5. All Five Algorithms: Cost, Hops, Expanded Nodes, Runtime")
+    md.append("")
+    md.append(
+        "| Algorithm | Found pairs | Avg cost (km) | Avg hops | Avg expanded | Mean median (ms) | Optimal cost? | Complete? |"
+    )
+    md.append("| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |")
+
+    def _mean(xs: list[float]) -> float:
+        return statistics.mean(xs) if xs else 0.0
+
+    reachable = pair_reach
+    all_pairs = pair_rows
+
+    def md_row(name, found_rows, costs, hops, expanded_list, median_list, optimal, complete):
+        md.append(
+            f"| {name} | {len(found_rows)} | {_mean(costs):.3f} | {_mean(hops):.1f} | "
+            f"{_mean(expanded_list):.1f} | {_mean(median_list):.4f} | {optimal} | {complete} |"
+        )
+
+    md_row(
+        "UCS", reachable,
+        [r.ucs_cost for r in reachable], [r.ucs_hops for r in reachable],
+        [r.ucs_expanded for r in all_pairs], [r.ucs_median_ms for r in all_pairs],
+        "Yes", "Yes",
+    )
+    md_row(
+        "A*", reachable,
+        [r.astar_cost for r in reachable], [r.astar_hops for r in reachable],
+        [r.astar_expanded for r in all_pairs], [r.astar_median_ms for r in all_pairs],
+        "Yes", "Yes",
+    )
+    md_row(
+        "BFS", [r for r in reachable if r.bfs_found],
+        [r.bfs_cost for r in reachable if r.bfs_found], [r.bfs_hops for r in reachable if r.bfs_found],
+        [r.bfs_expanded for r in all_pairs], [r.bfs_median_ms for r in all_pairs],
+        "No", "Yes",
+    )
+    md_row(
+        "DFS", [r for r in reachable if r.dfs_found],
+        [r.dfs_cost for r in reachable if r.dfs_found], [r.dfs_hops for r in reachable if r.dfs_found],
+        [r.dfs_expanded for r in all_pairs], [r.dfs_median_ms for r in all_pairs],
+        "No", "Yes",
+    )
+    md_row(
+        "IDDFS", [r for r in reachable if r.iddfs_found],
+        [r.iddfs_cost for r in reachable if r.iddfs_found],
+        [r.iddfs_hops for r in reachable if r.iddfs_found],
+        [r.iddfs_expanded for r in all_pairs], [r.iddfs_median_ms for r in all_pairs],
+        "No", f"Yes (<= {MAX_DEPTH})",
+    )
+    md.append("")
+    md.append("**Notes on optimality and completeness.**")
+    md.append("- **UCS**: cost-optimal (expands by lowest accumulated cost) and complete on finite graphs.")
+    md.append("- **A\\***: cost-optimal with an admissible, consistent heuristic; complete on finite graphs.")
+    md.append("- **BFS**: not cost-optimal, but finds the fewest hops; complete on finite graphs.")
+    md.append("- **DFS**: not cost-optimal; complete on finite graphs (visited set prevents cycles).")
+    md.append("- **IDDFS**: not cost-optimal; complete up to MAX_DEPTH; re-expands nodes across depth limits.")
+    md.append("")
+    md.append("## 6. Honest Reading")
     md.append("")
     md.extend(honest_lines)
     md.append("")

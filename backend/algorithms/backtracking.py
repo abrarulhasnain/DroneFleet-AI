@@ -31,12 +31,19 @@ def solve_csp(
     config: BatteryConfig | None = None,
     max_nodes: int = 50000,
     extra_blocked_edges: list[list[str]] | list[tuple[str, str]] | None = None,
+    route_algorithm: str = "astar",
 ) -> CSPResult:
     """Solve order-to-drone assignment using CSP + Backtracking + A*.
 
     Note: when search_completed is True, the solution is optimal only under the
     deadline-ordered trip scheduling heuristic and the lexicographic
     (critical, urgent, normal) count objective.
+
+    ``route_algorithm`` selects the routing function used to compute order
+    routes (bfs, dfs, iddfs, ucs, astar). Defaults to A* so existing behaviour
+    is unchanged. Uninformed algorithms may produce longer routes, which can
+    cause more missed deadlines and different (or fewer) assignments; that is
+    expected and never crashes the solver.
     """
     if max_nodes <= 0:
         raise ValueError("max_nodes must be greater than 0")
@@ -49,6 +56,7 @@ def solve_csp(
         start_time=start_time,
         config=config,
         extra_blocked_edges=extra_blocked_edges,
+        route_algorithm=route_algorithm,
     )
 
     drone_map: dict[str, Drone] = problem["drone_map"]

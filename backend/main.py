@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.drones import router as drones_router
 from api.optimization import router as optimization_router
 from api.orders import router as orders_router
+from api.ai import router as ai_router
 from api.simulation import router as simulation_router
 from api.store import store
 from database.database import init_db, safe_db_call
@@ -60,4 +61,5 @@ def health_check() -> dict[str, str]:
 app.include_router(drones_router)
 app.include_router(orders_router)
 app.include_router(optimization_router)
+app.include_router(ai_router)
 app.include_router(simulation_router)

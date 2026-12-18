@@ -36,6 +36,7 @@ export default function useSimulation() {
   const [message, setMessage] = useState(null);
   const [blockResult, setBlockResult] = useState(null); // response of the last block
   const [mapVersion, setMapVersion] = useState(0); // changes when the map must reload
+  const [routeAlgorithm, setRouteAlgorithm] = useState("astar"); // bfs | dfs | iddfs | ucs | astar
 
   const notify = useCallback((type, text) => {
     setMessage({ type, text, id: Date.now() });
@@ -86,13 +87,29 @@ export default function useSimulation() {
       }
     }, "New simulation created");
 
-  const optimize = () =>
+  const optimize = (algoOverride) =>
     run(async () => {
-      const res = await runOptimization(simId);
+      const algo = algoOverride ?? routeAlgorithm;
+      const res = await runOptimization(simId, undefined, algo);
       setOptimization(res);
       setPhase("optimized");
       await refresh(simId);
     }, "Optimization complete");
+
+  // Switch routing algorithm, reset simulation if active, and re-run optimization
+  const changeRouteAlgorithm = (nextAlgo) => {
+    setRouteAlgorithm(nextAlgo);
+    if (!simId) return;
+    run(async () => {
+      if (phase !== "initialized" && phase !== "none") {
+        await resetSimulation(simId);
+      }
+      const res = await runOptimization(simId, undefined, nextAlgo);
+      setOptimization(res);
+      setPhase("optimized");
+      await refresh(simId);
+    }, `Route algorithm set to ${nextAlgo.toUpperCase()}`);
+  };
 
   const start = () =>
     run(async () => {
@@ -145,7 +162,7 @@ export default function useSimulation() {
       setMapVersion((v) => v + 1);
       setPhase("initialized");
 
-      const opt = await runOptimization(id);
+      const opt = await runOptimization(id, undefined, routeAlgorithm);
       setOptimization(opt);
       setPhase("optimized");
 
@@ -182,7 +199,8 @@ export default function useSimulation() {
   return {
     simId, sim, optimization, phase,
     speed, setSpeed, busy, message,
-    blockResult, mapVersion,
+    blockResult, mapVersion, routeAlgorithm,
     initialize, optimize, start, pause, reset, step, block, runDemo,
+    changeRouteAlgorithm,
   };
 }
